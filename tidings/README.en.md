@@ -19,7 +19,8 @@
 |---|---|---|
 | ⚡ | **Live feed** | Pulls from Wallstreetcn, Sina 7x24, Google News, CoinDesk, The Block, Cointelegraph, official company press releases and public Telegram channels. The same story from several outlets counts once; DeepSeek scores each item from 1 to 5. |
 | 🔔 | **Only what matters** | A second check before any push: rehashed old news and routine filings are dropped; a rumour confirmed by an official or mainstream source loses its "rumour" tag. A push is three lines: headline, key number, source. Delivered with [ntfy](https://ntfy.sh/), with optional Web Push. |
-| 🗞️ | **Daily brief** | Three editions a day (07:30 / 12:30 / 21:00 Beijing time by default). One model call per edition; it may only cite items that were actually fetched, and it comes with a script you can listen to. |
+| ☀️ | **Today** | Fixed times: "Three things today" at 07:30, a midday brief at 12:30 and an evening brief at 21:00 (Beijing time by default). One model call per edition, and it may only cite items that were actually fetched. Tap once to listen, even with the screen locked (when your Mac is on, the audio is made in Vesper's voice). Quiet hours 22:30–07:00; only big news on your watchlist still comes through. |
+| 👆 | **Act on each item** | Four buttons on every item: Save / Ask Vesper / Save to Notion / Less like this. "Less like this" really lowers the score and pushes for that kind of item, and you can undo it in Settings. |
 | 🔖 | **Saved** | Unsaved items shrink to title and source link the next day and are deleted after 30 days. Saved items keep full text and images forever; send the ones you want to archive to Notion in one tap. |
 | 💬 | **Vesper** | The same assistant as in Deck on your Mac, with one shared long-term memory. It can add to your watchlist, change settings, search the feed and draft discussion posts. |
 | ⚙️ | **Settings** | Watchlist, push threshold, brief times, ntfy, Web Push, Notion, Telegram group and synced devices, all from your phone. |
@@ -33,7 +34,9 @@ Screenshots will be added before release. The interface is Chinese only for now;
    Memory sync: manager/memsync.py on the Mac swaps Vesper's memories with the box every 5 minutes
 ```
 
-- **The box is always on**: fetching, scoring, pushes and briefs all run there, so they keep working when your Mac is off.
+- **The phone is for reading and deciding**: the Today tab, the feed, saved items and Ask Vesper all live on your phone.
+- **The box is always on**: fetching, scoring, pushes, briefs, "less like this" rules and saved items all live there, so they keep working when your Mac is off.
+- **The Mac does Mac things**: while your Mac is on, Deck does three small jobs every 5 minutes. It pulls your phone's saved items into Deck's news page. It pushes only two kinds of Mac events to your phone: an agent finished, or the disk is almost full (< 10%). And it renders the brief's audio in Vesper's voice on the Mac. When the Mac is off, the phone reads the brief aloud instead (this stops when the screen locks, and the app says so); nothing else changes. Cleanup and disk tools stay on the Mac.
 - **Shared memory**: tell Vesper something on your phone and Vesper on your Mac knows it too, and the other way round. To pair, the Mac sends only the hash of a random token, and nothing happens until you tap "Allow" on your phone.
 - **One repository, one version number**: Tidings ships together with Deck, and every change is in [CHANGELOG.md](../CHANGELOG.md).
 
@@ -44,10 +47,21 @@ The only paid service is [DeepSeek](https://platform.deepseek.com/), billed per 
 - **Local filtering first**: different reports of the same story are merged by fingerprint as they arrive and scored once. The backlog at startup and items published more than 3 hours ago are scored by local keyword rules only. That costs nothing and never pushes.
 - **Batch, then ask**: up to 20 items are scored in one call. The system prompt is fixed and always comes first, so it hits DeepSeek's context cache (cached input costs about one fiftieth of the normal price).
 - **Check only before a push**: only the few items that might be pushed get the second check.
-- **One call per brief**: each edition is a single call, and the default times fall in DeepSeek's half-price hours.
+- **One call per brief**: "three things today" and the audio script come from the same single call, and the default times fall in DeepSeek's half-price hours.
+- **Skip the model when you can**: "less like this" uses a local topic table, audio is rendered on the Mac, and Mac event pushes are rule-based, so none of these call the model. Ask Vesper calls it once, only when you tap.
 - **Thinking off**: scoring, checks and briefs use non-thinking mode, which is faster and cheaper.
 - **Caps and fallbacks**: scoring has a daily batch cap (400 by default). When it is reached, or the account is out of credit or rate-limited, Tidings switches to local rules, and big news on your watchlist still gets pushed.
 - **Every call is logged**: usage is recorded per purpose (scoring / check / brief / chat / drafts), and Settings shows today's tokens and estimated cost.
+
+| Step | Calls per day, roughly |
+|---|---|
+| Scoring (batched, after local filtering) | depends on volume; 1 per batch, at most 400 batches |
+| Check before a push | a handful |
+| Briefs (incl. three things today and audio script) | 3 |
+| Ask Vesper | once per tap |
+| Less like this, audio, Mac event pushes | 0 |
+
+The default model is `deepseek-flash` (the old name deepseek-chat has been retired).
 
 Deck follows the same idea: its news page filters on the Mac before the model sees anything (blocked words, cross-source de-duplication, no repeats across editions), and every call is logged by source.
 

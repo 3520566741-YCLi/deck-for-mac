@@ -41,6 +41,8 @@ TOOLS = [
     {"name": "news_refresh", "description": "马上重编一期资讯（花 DeepSeek 的钱，受每天预算限制，大约要 1～3 分钟）。只有他明确要「重新出一期 / 更新一下资讯」时用。", "parameters": {"type": "object", "properties": {}}},
     {"name": "news_rules", "description": "资讯页的筛选规则（编报纸前在本机先过一遍，不花钱）。屏蔽词（block）：标题或摘要含这些词的新闻直接不要；关注词（watch）：命中的新闻一定进候选、编辑优先登，页面上标「关注」。action：list=看现在的规则和上一期挡掉/合并/跳过了多少；add/remove 加或删词（kind 选 block 或 watch，words 一个或几个词）。他说「以后别给我看 XX 的新闻」用 block；「XX 有消息告诉我 / 多关注 XX」用 watch。下一期生效。",
      "parameters": {"type": "object", "properties": {"action": {"type": "string", "enum": ["list", "add", "remove"]}, "kind": {"type": "string", "enum": ["block", "watch"]}, "words": {"type": "array", "items": {"type": "string"}}}, "required": ["action"]}},
+    {"name": "phone_saved", "description": "看他在手机 Tidings（资讯 App）上收藏的资讯（每 5 分钟从 Tidings 服务器同步到 Mac）。他问「我手机上收藏了什么 / 接着看手机上存的那条」时用；q 可按关键词或代码筛。只读。",
+     "parameters": {"type": "object", "properties": {"q": {"type": "string"}}}},
     {"name": "market_quotes", "description": "读资讯页投资栏的行情（长桥只读快照）：自选股现价和涨跌、几个指数、市场温度。可以只问某只（symbol 填代码或名字，如 NVDA、腾讯）。只读，不能交易。",
      "parameters": {"type": "object", "properties": {"symbol": {"type": "string"}}}},
     {"name": "top_processes", "description": "看现在最占 CPU / 内存 / GPU 的进程（和点开监控台圆环看到的一样）。",
@@ -87,6 +89,7 @@ NAMES = {t["name"] for t in TOOLS}
 PROMPT = """
 ## Deck 里的其他功能（都能直接用）
 - 资讯页 / Vesper 日报：他问新闻、日报、前沿科技、巨头、开源热榜、艺术、投资新闻，用 news_read 读这一期对应的栏目再回答（别说没有）。他说「以后别给我看 XX」「XX 有消息多留意」，用 news_rules 加屏蔽词 / 关注词。他要「读 / 播 / 念一下日报」就调用 news_brief(play)，日报会在资讯页用 Vesper 的声音播出来、逐句高亮；这时你的回答只要一句很短的话（如「好，开始播今天的日报。」），别自己把日报内容再念一遍。「暂停 / 停一下」用 pause，「继续」用 resume，「从头读」用 restart，「下一条 / 跳过」用 next。他想要摘要或者只问某一栏，就用 news_read 自己讲重点，不用播放器。
+- 手机 Tidings：他在手机上收藏的资讯用 phone_saved 看（「我手机上存了什么」「接着看手机上那条」）。手机管看和判断，Mac 这边接着做。
 - 行情：market_quotes（只读快照，绝不能下单；被要求交易就说做不了）。说涨跌时说百分比，别念一堆小数。
 - 进程：top_processes 看谁最占 CPU / 内存 / GPU；要结束某个进程用 process_quit，先确认。
 - 磁盘：disk_usage（剩多少、谁在变大、最近新增、谁在写硬盘）。
@@ -331,6 +334,18 @@ class Tools:
         emit({"t": "ui", "action": "news_brief", "args": {"action": act}, "title": snap.get("title") or "Vesper 日报"})
         return {"ok": True, "edition": (ed or {}).get("name"), "lines": len((ed or {}).get("script") or []),
                 "note": "已经交给资讯页的播放器，等你这句话说完就开始播。回答只说一句很短的话，别把日报内容再念一遍。" if act in ("play", "resume", "restart") else "已经在屏幕上做了"}
+
+    def t_phone_saved(self, a, emit):
+        import tidings_bridge
+        d = tidings_bridge.saved_items(200)
+        q = str(a.get("q") or "").strip().lower()
+        items = [x for x in d["items"] if not q or q in (str(x.get("title")) + str(x.get("summary")) + " ".join(x.get("tickers") or []) + str(x.get("note"))).lower()]
+        if not d["updated"]:
+            return {"error": "还没从手机同步过收藏（Mac 上的记忆同步没配对或没在跑）"}
+        return {"updated": _hm(d["updated"]), "count": len(items),
+                "items": [{"title": x.get("title"), "summary": (x.get("summary") or "")[:160], "tickers": x.get("tickers"),
+                           "note": x.get("note"), "url": x.get("url"), "saved": _hm(x.get("saved"))} for x in items[:12]],
+                "note": "资讯页「投资」栏下面也能看到这些。"}
 
     def t_news_refresh(self, a, emit):
         import threading

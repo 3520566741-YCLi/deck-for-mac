@@ -220,6 +220,10 @@ a.pressed:not(.row):not(.art-tile):not(.imp) { opacity: .62; transform: scale(.9
 .lbw-empty { display: grid; place-content: center; justify-items: center; gap: 6px; text-align: center; color: var(--text3); font-size: 13px; line-height: 1.6; padding: 24px; border-radius: 14px; box-shadow: var(--in-s); }
 .lbw-empty b { color: var(--text2); font-size: 14px; font-weight: 600; }
 .impact { grid-column: 8 / 13; grid-row: 1 / span 2; }
+/* 12-07 手机 Tidings 收藏：在投资页底部占满一行，卡片横排 */
+.impact.phone { margin-top: 22px; }
+.impact.phone .lb-head .tm { font: 11px var(--mono); color: var(--text3); }
+.impact.phone .imp-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
 .idx { grid-column: 1 / 8; grid-row: 2; display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 12px; }
 .lbw-h { display: flex; align-items: center; gap: 10px; justify-content: space-between; flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
@@ -856,6 +860,13 @@ html.reduce .track { transition: none; } html.reduce .ticker-in { animation: non
       return '<a class="imp" href="' + url(n.url) + '" target="_blank" rel="noopener noreferrer"><div class="tags">' + (n.symbols || []).map(function (s, i) { return '<span class="tk ' + (i ? "n" : tag) + '">' + esc(s.replace(/\.(US|HK|SH|SZ)$/, "")) + (i ? "" : arrow) + "</span>"; }).join("") +
         '<span class="tm">' + esc(ago(n.ts)) + "</span></div><h5>" + esc(n.title) + "</h5><p><b>为什么相关：</b>" + esc(n.dek) + "</p></a>";
     }).join("") : '<p class="note">' + (ok ? "暂时没有会影响你自选的新闻。有新的会在半价时段标好放这里。" : "连上长桥后，这里会放和你自选股有关的新闻，并标出利好还是利空。") + "</p>") + "</div></aside></div>";
+    // 12-07：手机 Tidings 上收藏的，Mac 上接着看（memsync 每 5 分钟同步；没有就不显示这一块）
+    var ph = (PHONE && PHONE.items) || [];
+    if (ph.length) h += '<aside class="impact phone"><div class="lb-head"><h2 class="sec-h" style="font-size:16px">手机上收藏的</h2><span class="tm">Tidings · ' + esc(ago(PHONE.updated)) + ' 同步</span></div><div class="imp-list">' +
+      ph.slice(0, 8).map(function (n) {
+        return '<a class="imp" href="' + url(n.url) + '" target="_blank" rel="noopener noreferrer"><div class="tags">' + (n.tickers || []).slice(0, 3).map(function (s) { return '<span class="tk n">' + esc(s) + "</span>"; }).join("") +
+          '<span class="tm">' + esc(ago(n.saved)) + " 收藏</span></div><h5>" + esc(n.title) + "</h5>" + (n.note ? "<p><b>备注：</b>" + esc(n.note) + "</p>" : (n.summary ? "<p>" + esc(n.summary) + "</p>" : "")) + "</a>";
+      }).join("") + "</div></aside>";
     var keepScroll = el.scrollTop, wl = el.querySelector(".wl"), wlScroll = wl ? wl.scrollTop : 0;
     el.innerHTML = h;
     el.scrollTop = keepScroll; var wl2 = el.querySelector(".wl"); if (wl2) wl2.scrollTop = wlScroll;
@@ -911,9 +922,19 @@ html.reduce .track { transition: none; } html.reduce .ticker-in { animation: non
   });
 
   /* ---------- 拉数据：报纸 5 分钟一次（编的时候 8 秒）；行情只在看投资页时 2 秒一次 ---------- */
-  var newsTimer = null;
+  var newsTimer = null, PHONE = null;
+  function loadPhone() {
+    api("/api/tidings/saved", null, function (code, j) {
+      if (code !== 200 || !j) return;
+      var sig = JSON.stringify((j.items || []).map(function (x) { return [x.id, x.saved, x.note]; }));
+      if (PHONE && PHONE.sig === sig) { PHONE.updated = j.updated; return; }
+      PHONE = j; PHONE.sig = sig;
+      if (pages[cur].getAttribute("data-k") === "invest") renderInvest();
+    });
+  }
   function loadNews() {
     clearTimeout(newsTimer);
+    loadPhone();
     api("/api/news", null, function (code, j) {
       if (code === 200 && j) {
         var changed = !SNAP || !ED || !j.edition || j.edition.made_at !== ED.made_at || j.edition.invest_at !== ED.invest_at || j.busy !== SNAP.busy;

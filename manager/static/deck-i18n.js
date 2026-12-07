@@ -206,6 +206,7 @@
     "语音服务没在运行，打开 DeckVoice 后这里可以改名字、录声纹、做测试": "The voice service isn't running. Open DeckVoice to rename, record a voiceprint and run tests here.",
     "没有匹配的应用": "No matching apps", "还没有清理记录。": "No cleanups yet.", "这里没有仓库": "No repos here", "在左边点一个仓库看详情": "Pick a repo on the left to see details",
     "读取中…": "Loading…", "读不到": "Can't read", "有问题": "Issue", "无。": "None.", "还没找到 DeepSeek key。": "No DeepSeek key found yet.",
+    "手机上收藏的": "Saved on your phone", "备注：": "Note: ",
     "长桥 · 我的自选": "Longbridge · My watchlist", "连接长桥，看你的自选股实时行情": "Connect Longbridge to see live quotes for your watchlist",
     "点下面的按钮。第一次会先装长桥官方 SDK（一两分钟）。": "Tap the button below. The first time, it installs the official Longbridge SDK (a minute or two).",
     "Mac 上会打开长桥授权页，用真实账户登录（不是模拟账户）。": "The Longbridge authorization page opens on your Mac; sign in with your real account (not a paper account).",
@@ -395,6 +396,8 @@
     // 进程名「python（server.py）」：英文界面换半角括号
     [/^([A-Za-z0-9_.\- ]+)（([A-Za-z0-9_.\- \/]+)）$/, "$1 ($2)"],
     [/^CPU 主要被 (.+) 占着$/, "CPU is mostly used by $1"],
+    [/^Tidings · (.+) 同步$/, function (m, t) { return "Tidings · synced " + tr(t); }],
+    [/^(.+) 收藏$/, function (m, t) { return "Saved " + tr(t); }],
     [/^(.+) · PID (\d+) · 系统$/, "$1 · PID $2 · system"],
     [/^数据已经 (.+) 没更新了$/, function (m, t) { return "No update since " + tr(t); }],
     [/^语音唤醒出问题了：(.+)$/, function (m, t) { return "Voice wake has a problem: " + t.split("；").map(tr).join("; "); }],

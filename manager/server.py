@@ -790,6 +790,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, INSPO.snapshot())
         if path == "/api/news/market":
             return self._send(200, NEWS.market_status())
+        if path == "/api/tidings/saved":   # 12-07：手机 Tidings 上收藏的（memsync 每 5 分钟拉一次，只读本机文件）
+            import tidings_bridge
+            return self._send(200, tidings_bridge.saved_items(30))
         if path in ("/dash-icon.png", "/dash.webmanifest"):
             fn = os.path.join(HERE, "static", path.lstrip("/"))
             with open(fn, "rb") as f:
@@ -834,7 +837,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urllib.parse.urlparse(self.path).path
         if path in ("/dash", "/api/dash", "/api/dash/github/repo", "/dash-icon.png", "/dash.webmanifest",
-                    "/news", "/api/news", "/api/news/market", "/inspo", "/api/inspo") or path in STATIC_FILES:
+                    "/news", "/api/news", "/api/news/market", "/api/tidings/saved", "/inspo", "/api/inspo") or path in STATIC_FILES:
             return self._dash_get(path)
         if not self._host_ok():
             return self._send(403, {"error": "forbidden"})

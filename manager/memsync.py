@@ -2,6 +2,7 @@
 """Vesper 记忆同步：Mac 上 Deck 的 friday.db（memories 表）⇄ Tidings 服务器的记忆中心。
 
 让手机上的 Vesper（资讯雷达网页）和 Mac 上 Deck 里的 Vesper 共用一份长期记忆。
+12-07 起同一条通道还顺手做 Tidings 分工（手机收藏给 Deck、Mac 重要事件推到手机、Vesper 声音口播），见 tidings_bridge.py。
 - 独立小程序，不改 Vesper（assistant.py）的任何代码；只读写 friday.db 的 memories 表；
 - 第一次写入前用 SQLite 备份接口把 friday.db 完整备份一份（memsync-backups/），以后每天导出一份记忆 JSON；
 - 冲突规则：谁的更新时间新听谁的；删除也同步（对方删了这边也删）；
@@ -312,7 +313,13 @@ def main(argv):
         if not conf.get("token"):
             log("还没配对，跳过")
             return 0
-        return sync(conf)
+        rc = sync(conf)
+        try:   # 12-07：同一条通道顺手做 Tidings 分工（手机收藏、Mac 事件推送、Vesper 声音口播），出错不影响记忆同步
+            import tidings_bridge
+            tidings_bridge.run(conf, http, log)
+        except Exception as e:   # noqa: BLE001
+            log("Tidings 分工没跑：%s" % type(e).__name__)
+        return rc
     if cmd == "install":
         return install()
     if cmd == "uninstall":

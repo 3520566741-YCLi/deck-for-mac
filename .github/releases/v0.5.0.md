@@ -10,10 +10,12 @@ The Deck family: Tidings, the phone app, is now open source in this repository a
 
 ### 新增 / Added
 
-- **Tidings（手机版）**：在你自己的 Linux 小主机上 24 小时抓股票和加密货币快讯，DeepSeek 打 1～5 分，推送前再核对一次，重要的才用 ntfy（或网页推送）发到手机；每天三期日报；收藏、存 Notion、讨论文案；手机上的网页 App 可以添加到主屏幕。安装、省钱设计和安全说明见 [tidings/README.md](tidings/README.md)。
-  **Tidings (phone)**: runs 24/7 on your own Linux box, pulls stock and crypto news, scores each item 1–5 with DeepSeek, checks again before pushing, and only sends what matters to your phone via ntfy (or Web Push). Three briefs a day; save, archive to Notion, draft discussion posts; the phone web app can be added to the Home Screen. Install guide, cost design and security notes in [tidings/README.en.md](tidings/README.en.md).
+- **Tidings（手机版）**：在你自己的 Linux 小主机上 24 小时抓股票和加密货币快讯，DeepSeek 打 1～5 分，推送前再核对一次，重要的才用 ntfy（或网页推送）发到手机；「今天」页签每天三期（07:30 今日三件事 / 12:30 / 21:00），锁屏也能听，夜里勿扰；每条看完可以收藏 / 问 Vesper / 存 Notion / 这类少推；手机上的网页 App 可以添加到主屏幕。安装、省钱设计和安全说明见 [tidings/README.md](tidings/README.md)。
+  **Tidings (phone)**: runs 24/7 on your own Linux box, pulls stock and crypto news, scores each item 1–5 with DeepSeek, checks again before pushing, and only sends what matters to your phone via ntfy (or Web Push). A Today tab with three editions a day (07:30 three things today / 12:30 / 21:00) you can listen to with the screen locked, plus quiet hours at night; every item has Save / Ask Vesper / Save to Notion / Less like this; the phone web app can be added to the Home Screen. Install guide, cost design and security notes in [tidings/README.en.md](tidings/README.en.md).
 - **共用记忆**：`manager/memsync.py` 每 5 分钟把 Mac 上助手的长期记忆和 Tidings 交换一次。配对时只发随机令牌的哈希，要你在手机上点「允许」才生效。
   **Shared memory**: `manager/memsync.py` swaps the assistant's long-term memory between your Mac and Tidings every 5 minutes. Pairing sends only the hash of a random token and needs you to tap Allow on your phone.
+- **Mac 和手机分工**：Mac 开着时，Deck 顺手把手机收藏拉到资讯页，只把「Agent 做完了」和「磁盘快满」推到手机，并用助手的声音在本机合成日报口播（`manager/tidings_bridge.py`），这些都不调用大模型。
+  **Mac and phone, each doing its part**: while your Mac is on, Deck pulls your phone's saved items into the news page, pushes only "agent finished" and "disk almost full" to your phone, and renders the brief's audio in the assistant's voice on the Mac (`manager/tidings_bridge.py`). None of this calls the LLM.
 - **灵感库**：第四个页签，收藏值得学的网页；每天在 DeepSeek 半价时段联网新收录一个「待决定」（网址必须来自搜索结果，本机真打开核实过），每天花费有上限。只有收藏和删除，删了能放回。助手也能读、能加、能标记。
   **Inspiration library**: a fourth tab for web pages worth learning from. Once a day, in DeepSeek's half-price hours, it finds one new candidate for you to decide on (the URL must come from search results and is opened locally to verify it), with a daily spending cap. Just Save and Delete; deleted items can be restored. The assistant can read, add and mark items too.
 - **NTFS 读写（实验性）**：工具箱「小工具」里给 NTFS 移动硬盘开写入（macFUSE + ntfs-3g）。默认只读，开写入每次都要输密码；改回只读、推出、出错自愈由一个只做这几件事的后台看守负责。还没在足够多的硬盘上实测，重要数据请先备份。
