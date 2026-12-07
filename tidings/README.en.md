@@ -71,7 +71,7 @@ Deck follows the same idea: its news page filters on the Mac before the model se
 | | **Three devices (recommended)** | **Two devices** |
 |---|---|---|
 | Devices | Always-on box runs Tidings + Mac runs Deck + phone | Mac runs both Deck and Tidings + phone |
-| Good for | You have a mini PC, NAS, Raspberry Pi, cloud server, or a Mac that stays on | You only have one Mac and don't want more hardware |
+| Good for | You have a small home server, NAS, Raspberry Pi, cloud server, or a Mac that stays on | You only have one Mac and don't want more hardware |
 | 24/7 news and pushes | ✅ Always | ⚠️ Pauses while the Mac sleeps, resumes on wake |
 | 07:30 / 12:30 / 21:00 briefs | ✅ On time | ⚠️ Made when the Mac wakes; skipped if more than 2 hours late |
 | Open it on your phone when away | ✅ Any time | ⚠️ Only while the Mac is awake (the phone shows "Tidings isn't running") |
@@ -94,7 +94,7 @@ Both setups have the same features and the same code, and you can switch later: 
 
 ## Requirements
 
-- **Three devices**: an always-on Linux machine (mini PC, NAS, Raspberry Pi 4/5 or a cloud server; 1 GB of RAM is enough). **Two devices**: the Mac that runs Deck (macOS 13 or later). Both need Python 3.10+; the python3 that ships with macOS is too old, so install a newer one with `brew install python@3.12`.
+- **Three devices**: an always-on Linux machine (a small home server, NAS, Raspberry Pi 4/5 or a cloud server; 1 GB of RAM is enough). **Two devices**: the Mac that runs Deck (macOS 13 or later). Both need Python 3.10+; the python3 that ships with macOS is too old, so install a newer one with `brew install python@3.12`.
 - [Tailscale](https://tailscale.com/) (recommended): your phone reaches Tidings securely, and `tailscale serve` adds HTTPS, which Web Push and "Add to Home Screen" need. For two devices, just install the Tailscale app on the Mac. Your own HTTPS reverse proxy works too.
 - A DeepSeek API key (optional: without one Tidings still runs, scoring with keyword rules only, with no briefs or chat).
 - The [ntfy](https://ntfy.sh/) app on your phone for pushes (free; the topic name acts as the password).
