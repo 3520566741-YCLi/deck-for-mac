@@ -1,0 +1,258 @@
+#!/bin/bash
+# Deck NTFS 读写助手（root 运行）。
+#
+# 装到 /Library/PrivilegedHelperTools/io.github.deckformac.deck.ntfs-helper（root:wheel 755）。
+# 没有任何免密码规则：Deck 每次「开启写入」都经系统管理员密码框（osascript … with administrator privileges）调用它，
+# 用户输一次密码才会运行。
+#
+#   deck-ntfs-helper mount diskNsM <uid> <gid>   把一个外置 NTFS 分区从系统只读挂载换成 ntfs-3g 可读写挂载，并留一个看守
+#   deck-ntfs-helper watch diskNsM               看守（mount 自己起，不对外）：只认这块盘，盘卸下就退出
+#   deck-ntfs-helper release diskNsM ro|eject    看守没了时的兜底（也要输密码）：正常卸载后退回只读 / 推出
+#   deck-ntfs-helper ping                        装好没有
+#
+# ntfs-3g 必须以 root 跑：它用的是外部 FUSE 库（macFUSE），普通用户不允许挂块设备（12-03 云端 macOS 实测报
+# 「Unprivileged user can not mount NTFS block devices」）；换成 /dev/rdisk 字符设备又因为读写不按扇区对齐而读不了 $Bitmap。
+# 所以挂载时 uid/gid 指给用户，文件看起来都是用户的。root 进程普通用户关不掉，于是 mount 成功后留一个 root 看守：
+# - Deck 要「改回只读 / 推出」时，在只有该用户能写的 $STATE/req-diskNsM/ 里放一个 op 文件（内容只认 ro / eject），
+#   看守照做：sync → 正常卸载（不强制）→ 等 ntfs-3g 写完退出 → 交还系统只读挂载或推出；结果写进 $STATE/diskNsM.result。
+# - 卡死自愈：ntfs-3g 意外退出 → 卸掉空壳、退回只读；挂载点 3 分钟 stat 不出来 → SIGTERM 让 ntfs-3g 收尾退出，再退回只读。
+# 这样「改回只读 / 推出 / 自愈」都不用再输密码，也没有任何常驻服务：盘卸下，看守就退出。
+#
+# 数据安全：
+# - 只碰「不是内置盘、不是整块盘、分区引导扇区写着 NTFS」的分区。
+# - 永远带 norecover：Windows 没完全关机（快速启动 / 休眠）或日志没清干净的盘，ntfs-3g 拒绝写，这里退回系统只读挂载；
+#   绝不 ntfsfix、remove_hiberfile、force。
+# - 挂载失败 / 45 秒没挂上：收掉这次的 ntfs-3g（这时还没挂上，没有数据在路上），交还系统只读挂载。
+# - 卸载从不强制，只有 ntfs-3g 进程已经不在（没有数据在路上）时才 umount -f 空壳。
+# 退出码：0 成功；2 参数错；3 不是能处理的盘；4 没装好；13 挂载超时（已退回只读）；
+#         14 盘处于不安全状态（Windows 快速启动 / 休眠，已退回只读）；15 ntfs-3g 挂载失败（已退回只读）；
+#         20 盘正被别的程序占用；21 卸下了但 ntfs-3g 还没退出；22 这块盘上一次的 ntfs-3g 还在。
+set -u
+PATH=/usr/bin:/bin:/usr/sbin:/sbin
+export PATH
+umask 022
+
+NTFS3G="/Library/Application Support/Deck/ntfs/bin/ntfs-3g"
+STATE=/var/run/io.github.deckformac.deck.ntfs
+LOGDIR="/Library/Logs/Deck"
+LOG="$LOGDIR/ntfs-helper.log"
+SELF="$0"; case "$SELF" in /*) ;; *) SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")";; esac
+
+log() { mkdir -p "$LOGDIR" 2>/dev/null; echo "$(date '+%F %T') $*" >>"$LOG" 2>/dev/null; }
+die() { echo "ERR $2" >&2; echo "ERR $2"; log "fail $1 $2"; exit "$1"; }
+
+[ "$(id -u)" = "0" ] || die 2 "must run as root"
+
+CMD="${1:-}"
+DEV="${2:-}"
+CALLER_UID="${3:-}"
+CALLER_GID="${4:-}"
+OP="${3:-}"
+
+valid_dev() { [[ "$1" =~ ^disk[0-9]{1,3}s[0-9]{1,3}$ ]]; }
+
+TMP="$(mktemp -d /tmp/deck-ntfs.XXXXXX)" || die 2 "tmp"
+trap 'rm -rf "$TMP"' EXIT
+
+info() { plutil -extract "$2" raw -o - "$TMP/$1.plist" 2>/dev/null; }
+load_info() {
+  diskutil info -plist "/dev/$1" >"$TMP/$1.plist" 2>/dev/null || return 1
+  [ -s "$TMP/$1.plist" ]
+}
+
+check_disk() {
+  valid_dev "$DEV" || die 2 "bad device"
+  load_info "$DEV" || die 3 "no such disk"
+  [ "$(info "$DEV" Internal)" = "false" ] || die 3 "internal disk"
+  [ "$(info "$DEV" WholeDisk)" = "false" ] || die 3 "whole disk"
+  # 引导扇区第 3～10 字节是 OEM ID，NTFS 卷固定写 "NTFS    "
+  local oem
+  oem="$(dd if="/dev/r$DEV" bs=512 count=1 2>/dev/null | dd bs=1 skip=3 count=8 2>/dev/null)"
+  [ "$oem" = "NTFS    " ] || die 3 "not ntfs"
+}
+
+state_get() { [ -f "$STATE/$1" ] && sed -n "s/^$2=//p" "$STATE/$1" | head -n 1; }
+is_fs() {  # pid 还活着、而且确实是这块盘的 ntfs-3g（防 pid 被别的进程复用）
+  [ -n "${1:-}" ] && kill -0 "$1" 2>/dev/null && ps -p "$1" -o command= 2>/dev/null | grep -qF "bin/ntfs-3g /dev/$DEV "
+}
+is_mounted() { mount | grep -F " on $1 (" >/dev/null 2>&1; }
+mount_flags() { mount | grep -F " on $1 (" | head -n 1 | sed 's/.*(\(.*\))$/\1/'; }
+fs_pid() { pgrep -U 0 -f "^$NTFS3G /dev/$DEV " 2>/dev/null | head -n 1; }
+
+native_mount() { diskutil mount "/dev/$1" >/dev/null 2>&1; }
+clean_mp() { case "$1" in /Volumes/?*) is_mounted "$1" || rmdir "$1" 2>/dev/null;; esac; }
+
+safe_name() {  # 卷名做挂载点和 volname：去掉斜杠、冒号，以及会被 ntfs-3g 当成挂载选项的逗号、等号
+  local n
+  n="$(printf '%s' "$1" | tr -d '/:,=\\"\000-\037' | sed 's/^[. ]*//' | cut -c1-60)"
+  [ -n "$n" ] || n="NTFS"
+  printf '%s' "$n"
+}
+
+cmd_mount() {
+  case "$CALLER_UID" in ''|0|*[!0-9]*) die 2 "bad uid";; esac
+  case "$CALLER_GID" in ''|*[!0-9]*) die 2 "bad gid";; esac
+  id -un "$CALLER_UID" >/dev/null 2>&1 || die 2 "no such user"
+  check_disk
+  [ -x "$NTFS3G" ] || die 4 "ntfs-3g missing"
+  [ -d /Library/Filesystems/macfuse.fs ] || die 4 "macfuse missing"
+  mkdir -p "$STATE" && chown root:wheel "$STATE" && chmod 755 "$STATE"
+
+  local old
+  old="$(state_get "$DEV" fspid)"
+  if is_fs "$old"; then
+    is_mounted "$(state_get "$DEV" mp)" && { echo "OK $(state_get "$DEV" mp)"; exit 0; }
+    die 22 "previous ntfs-3g still running"   # 绝不在同一个盘上再起第二个
+  fi
+  rm -f "$STATE/$DEV"
+
+  local name native mp i
+  name="$(safe_name "$(info "$DEV" VolumeName)")"
+  native="$(info "$DEV" MountPoint)"
+  if [ -n "$native" ]; then
+    diskutil unmount "/dev/$DEV" >"$TMP/um.log" 2>&1 || die 20 "busy"
+  fi
+  mp="/Volumes/$name"; i=1
+  while [ -e "$mp" ] && { is_mounted "$mp" || [ -n "$(ls -A "$mp" 2>/dev/null)" ]; }; do
+    i=$((i + 1)); mp="/Volumes/$name $i"
+  done
+  [ -L "$mp" ] && rm -f "$mp"
+  mkdir -p "$mp" && chown "$CALLER_UID:$CALLER_GID" "$mp"
+
+  local opts out="$STATE/$DEV.log" pid fpid
+  opts="volname=$name,local,noatime,windows_names,uid=$CALLER_UID,gid=$CALLER_GID,dmask=022,fmask=133,nodev,nosuid,big_writes,norecover,no_detach,backend=fskit"
+  : >"$out"
+  # 以 root 跑（见文件头），但放进该用户的登录会话里（FSKit 卷挂在用户会话下）
+  launchctl asuser "$CALLER_UID" "$NTFS3G" "/dev/$DEV" "$mp" -o "$opts" >>"$out" 2>&1 </dev/null &
+  pid=$!
+  log "mount $DEV -> $mp (uid $CALLER_UID) wrapper $pid"
+
+  local t=0 ok=""
+  while [ $t -lt 90 ]; do   # 最多 45 秒，每 0.5 秒看一次
+    if is_mounted "$mp"; then ok=1; break; fi
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 0.5; t=$((t + 1))
+  done
+
+  local why=15
+  grep -Eqi 'hibernat|fast restart|unsafe state' "$out" 2>/dev/null && why=14
+  if [ -n "$ok" ] && mount_flags "$mp" | grep -q 'read-only'; then why=14; ok=""; umount "$mp" 2>/dev/null; fi
+  if [ -z "$ok" ]; then
+    fpid="$(fs_pid)"
+    if kill -0 "$pid" 2>/dev/null || [ -n "$fpid" ]; then
+      [ $t -ge 90 ] && why=13
+      kill -TERM ${fpid:+"$fpid"} "$pid" 2>/dev/null
+      for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
+      if ! is_mounted "$mp"; then kill -KILL ${fpid:+"$fpid"} "$pid" 2>/dev/null; fi
+    fi
+    wait "$pid" 2>/dev/null
+    clean_mp "$mp"; native_mount "$DEV"
+    tail -n 5 "$out" | tr '\n' ' ' | cut -c1-300 >"$TMP/why"
+    log "mount $DEV failed code $why: $(cat "$TMP/why")"
+    echo "ERR $(cat "$TMP/why")" >&2
+    exit $why
+  fi
+  fpid="$(fs_pid)"
+  # 请求目录只给这个用户写（Deck 放 ro / eject 请求）；结果文件 root 写、谁都能读
+  rm -rf "$STATE/req-$DEV" "$STATE/$DEV.result"
+  mkdir -m 700 "$STATE/req-$DEV" && chown "$CALLER_UID:$CALLER_GID" "$STATE/req-$DEV"
+  nohup "$SELF" watch "$DEV" >/dev/null 2>&1 </dev/null &
+  printf 'mp=%s\nfspid=%s\nuid=%s\nname=%s\nat=%s\nwpid=%s\n' "$mp" "${fpid:-$pid}" "$CALLER_UID" "$name" "$(date +%s)" "$!" >"$STATE/$DEV.tmp"
+  mv -f "$STATE/$DEV.tmp" "$STATE/$DEV"
+  chmod 644 "$STATE/$DEV" "$out"
+  echo "OK $mp"
+}
+
+# ---------------------------------------------------------------- 卸下 / 看守
+
+result() {  # result <码> <op> <原因>：写给 Deck 看
+  printf 'op=%s\ncode=%s\nwhy=%s\nat=%s\n' "$2" "$1" "$3" "$(date +%s)" >"$STATE/$DEV.result.tmp"
+  chmod 644 "$STATE/$DEV.result.tmp"; mv -f "$STATE/$DEV.result.tmp" "$STATE/$DEV.result"
+  log "$2 $DEV code $1 $3"
+}
+forget() { rm -f "$STATE/$DEV"; rm -rf "$STATE/req-$DEV"; }
+
+# release <ro|eject>：正常卸载（不强制）→ 等 ntfs-3g 写完退出 → 退回只读 / 推出。成功返回 0；卸不下返回 1（继续看守）
+do_release() {
+  local op="$1" mp fspid whole
+  mp="$(state_get "$DEV" mp)"; fspid="$(state_get "$DEV" fspid)"
+  sync
+  if is_mounted "$mp"; then
+    umount "$mp" 2>/dev/null || diskutil unmount "$mp" >/dev/null 2>&1 || { result 20 "$op" busy; return 1; }
+  fi
+  local i=0
+  while is_fs "$fspid" && [ $i -lt 120 ]; do sleep 0.5; i=$((i + 1)); done
+  if is_fs "$fspid"; then result 21 "$op" "ntfs-3g still running"; return 1; fi
+  clean_mp "$mp"; forget
+  if [ "$op" = eject ]; then
+    whole="$(info "$DEV" ParentWholeDisk)"; [ -n "$whole" ] || whole="${DEV%s*}"
+    sync; diskutil eject "$whole" >/dev/null 2>&1 && result 0 eject "" || result 20 eject "eject failed"
+  else
+    native_mount "$DEV" && result 0 ro "" || result 15 ro "native mount failed"
+  fi
+  return 0
+}
+
+heal() {  # heal <原因>：ntfs-3g 已经不在或已让它收尾退出，卸掉空壳、退回只读
+  local mp; mp="$(state_get "$DEV" mp)"
+  if is_mounted "$mp"; then umount "$mp" 2>/dev/null || umount -f "$mp" 2>/dev/null; fi
+  clean_mp "$mp"; forget
+  native_mount "$DEV"
+  result 0 heal "$1"
+}
+
+cmd_watch() {
+  valid_dev "$DEV" || die 2 "bad device"
+  load_info "$DEV" >/dev/null 2>&1 || true
+  local i=0
+  while [ ! -f "$STATE/$DEV" ] && [ $i -lt 40 ]; do sleep 0.5; i=$((i + 1)); done
+  [ -f "$STATE/$DEV" ] || exit 0
+  local mp fspid req="$STATE/req-$DEV/op" op probe="" pstart=0 now
+  mp="$(state_get "$DEV" mp)"; fspid="$(state_get "$DEV" fspid)"
+  while :; do
+    sleep 2
+    [ -f "$STATE/$DEV" ] || exit 0                       # 被兜底命令收走了
+    if ! is_fs "$fspid"; then heal "ntfs-3g exited"; exit 0; fi
+    if [ -f "$req" ] && [ ! -L "$req" ]; then
+      op="$(head -c 8 "$req" 2>/dev/null | tr -cd 'a-z')"; rm -f "$req"
+      case "$op" in ro|eject) do_release "$op" && exit 0 ;; esac
+    fi
+    if ! is_mounted "$mp"; then                        # 挂载没了（比如在访达里推出了）但 ntfs-3g 还在
+      kill -TERM "$fspid" 2>/dev/null
+      i=0; while is_fs "$fspid" && [ $i -lt 60 ]; do sleep 0.5; i=$((i + 1)); done
+      heal "mount point gone"; exit 0
+    fi
+    now="$(date +%s)"
+    if [ -z "$probe" ]; then
+      stat -f %m "$mp" >/dev/null 2>&1 &
+      probe=$!; pstart=$now
+    elif ! kill -0 "$probe" 2>/dev/null; then
+      wait "$probe" 2>/dev/null; probe=""
+    elif [ $((now - pstart)) -ge 180 ]; then           # 3 分钟连一次 stat 都没回来：卡死了
+      log "watch $DEV stuck, asking ntfs-3g to finish"
+      kill -TERM "$fspid" 2>/dev/null
+      i=0; while is_fs "$fspid" && [ $i -lt 60 ]; do sleep 0.5; i=$((i + 1)); done
+      if is_fs "$fspid"; then result 21 heal "stuck, ntfs-3g not exiting"; pstart=$now; continue; fi
+      heal "stuck for 3 minutes"; exit 0
+    fi
+  done
+}
+
+cmd_release() {
+  valid_dev "$DEV" || die 2 "bad device"
+  case "$OP" in ro|eject) ;; *) die 2 "bad op";; esac
+  [ -f "$STATE/$DEV" ] || die 3 "not mounted by deck"
+  load_info "$DEV" || true
+  local w; w="$(state_get "$DEV" wpid)"
+  [ -n "$w" ] && kill -0 "$w" 2>/dev/null && ps -p "$w" -o command= | grep -qF " watch $DEV" && kill -TERM "$w" 2>/dev/null
+  do_release "$OP" || exit "$(state_get "$DEV.result" code)"
+  exit "$(state_get "$DEV.result" code)"
+}
+
+case "$CMD" in
+  mount) cmd_mount ;;
+  watch) cmd_watch ;;
+  release) cmd_release ;;
+  ping) echo "OK 3" ;;
+  *) die 2 "usage" ;;
+esac

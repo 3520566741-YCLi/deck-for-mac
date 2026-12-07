@@ -38,6 +38,13 @@ TEST_DIRS_CN = ["*测试库", "测试文件", "*测试文件夹", "*-测试", "�
 NEVER_PARTS = ["/memory/", "/skills/", "/.git/"]
 NEVER_NAMES = ["memory", "skills", "settings.json", "config.toml", ".credentials.yaml", ".credentials.json", ".claude.json"]
 
+# 桌面应用（Electron / Chromium 内核）的数据目录：只有这几个子目录是能自动重建的缓存
+AS = "~/Library/Application Support"
+APP_CACHE_NAMES = ["Cache", "Code Cache", "GPUCache", "DawnCache", "DawnGraphiteCache", "DawnWebGPUCache", "Service Worker/CacheStorage",
+                   "Service Worker/ScriptCache"]
+# 这些另有规则或不该碰：Claude（上面单独一条）、Chrome/Google（浏览器资料，缓存在 ~/Library/Caches）、系统的、管家自己的
+APP_CACHE_SKIP = ["Claude", "Google", "com.apple.*", "Deck*", "DeckVoice*"]
+
 # 每条规则：分组、说明、要找的路径（glob，找到的每一项单独移动）、多少天没改过才算没用、默认勾不勾。
 # 依据 11-05 在用户的 Mac 上做的只读盘点。
 RULES = [
@@ -103,6 +110,13 @@ RULES = [
      "days": 0, "on": True, "safe": True},
     {"id": "chrome-cache", "group": "缓存", "label": "Chrome 网页缓存（只在 Chrome 没打开时清）", "paths": ["~/Library/Caches/Google/Chrome"],
      "days": 0, "on": True, "safe": True, "skip_running": ["-x", "Google Chrome"]},
+    # 11-13：Notion 一天涨了 433MB，查下来是 Electron 应用放在 Application Support 里的网页缓存（Cache、Code Cache、GPUCache、
+    # Service Worker 的 CacheStorage），原来只有 Claude 自己的有规则。举一反三：所有这类应用都按同一套清，
+    # 只清「用到会自动重新下载/生成」的缓存目录，登录状态、本地数据库、离线页面（IndexedDB、Local Storage 等）一律不碰；
+    # 应用开着（它的 Application Support 目录里有文件被打开）就整个跳过，不影响正在用的软件。
+    {"id": "app-web-caches", "group": "缓存", "label": "桌面应用的网页缓存（Notion、Slack、VS Code 等，只在应用没打开时清）",
+     "paths": [AS + "/*/" + n for n in APP_CACHE_NAMES] + [AS + "/*/Partitions/*/" + n for n in APP_CACHE_NAMES],
+     "days": 0, "on": True, "safe": True, "skip_app_open": True, "min_bytes": 5 * 1048576, "exclude_apps": APP_CACHE_SKIP},
 ]
 
 
@@ -237,6 +251,36 @@ def _in_use(paths):
     return {p for p, rp in real.items() if any(os.path.realpath(o).startswith(rp) or o.startswith(p + "/") for o in opened)}
 
 
+def _app_root(p):
+    """~/Library/Application Support/<应用>/… → ~/Library/Application Support/<应用>；不在里面返回 None。"""
+    base = _x(AS).rstrip("/") + "/"
+    if not p.startswith(base):
+        return None
+    return base + p[len(base):].split("/")[0]
+
+
+def _app_name(p):
+    r = _app_root(p)
+    return os.path.basename(r) if r else ""
+
+
+def _app_open(paths):
+    """哪些路径所属的应用正开着：看这个用户所有进程打开的文件里，有没有落在应用的 Application Support 目录下的
+    （Electron 应用开着时总会锁住 Local Storage、Cookies 等文件）。一次 lsof 拿全，出错就当全部在用，不清。"""
+    roots = {p: _app_root(p) for p in paths}
+    if not any(roots.values()):
+        return set()
+    try:
+        out = subprocess.run(["lsof", "-Fn", "-u", str(os.getuid())], capture_output=True, text=True, timeout=60).stdout
+    except Exception:  # noqa: BLE001
+        return set(paths)
+    if not out:
+        return set(paths)
+    opened = {ln[1:] for ln in out.splitlines() if ln.startswith("n/")}
+    busy_roots = {r for r in set(roots.values()) if r and any(o == r or o.startswith(r + "/") for o in opened)}
+    return {p for p, r in roots.items() if r is None or r in busy_roots}
+
+
 def scan(rules=None):
     """扫描，返回清理计划（不动任何文件）。rules 默认是上面的 RULES；工具箱的「垃圾清理」传自己的规则。"""
     now = time.time()
@@ -252,8 +296,13 @@ def scan(rules=None):
             for pat in r["paths"]:
                 cands += glob.glob(_x(pat))
         cands = sorted(set(cands))
+        if r.get("exclude_apps"):
+            cands = [p for p in cands if not any(fnmatch.fnmatch(_app_name(p), x) for x in r["exclude_apps"])]
         if r.get("skip_in_use"):
             busy = _in_use(cands)
+            cands = [p for p in cands if p not in busy]
+        if r.get("skip_app_open"):
+            busy = _app_open(cands)
             cands = [p for p in cands if p not in busy]
         if r.get("keep_newest"):
             keep = sorted(cands, key=lambda p: os.lstat(p).st_mtime if os.path.lexists(p) else 0)[-r["keep_newest"]:]
@@ -337,7 +386,12 @@ def run(plan, rule_ids, rules=None, log_title="开始清理（Vesper，你确认
         if rule.get("skip_running") and _running(rule["skip_running"]):
             logs.append("跳过「%s」：相关应用正在运行" % r["label"])
             continue
-        busy = _in_use([it["path"] for it in r["items"]]) if rule.get("skip_in_use") else set()
+        paths = [it["path"] for it in r["items"]]
+        busy = _in_use(paths) if rule.get("skip_in_use") else set()
+        if rule.get("skip_app_open"):
+            busy |= _app_open(paths)  # 扫描到动手之间应用可能被打开了，再看一遍
+            if busy:
+                logs.append("跳过「%s」里 %d 项：对应的应用正在运行" % (r["label"], len(busy)))
         for it in r["items"]:
             src = it["path"]
             if not os.path.lexists(src) or _protected(src) or src in busy:

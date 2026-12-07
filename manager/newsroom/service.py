@@ -16,7 +16,7 @@ import time
 import traceback
 from datetime import datetime, timedelta
 
-from . import editor, sources
+from . import curate, editor, sources
 from .editor import BJ
 
 import deckos  # noqa: E402  manager/deckos.py
@@ -53,6 +53,9 @@ class NewsRoom:
         self.fails = 0
         for sub in ("editions",):
             os.makedirs(os.path.join(SUPPORT, sub), exist_ok=True)
+        # 本地初筛（12-06，借鉴资源雷达）：屏蔽词 / 关注词 / 跨期记忆
+        self.rules = curate.Rules(SUPPORT, {"block": self.cfg.get("block"), "watch": self.cfg.get("watch")})
+        self.seen = curate.Seen(SUPPORT)
 
     # ---------------- 存取 ----------------
     def _editions(self):
@@ -157,7 +160,14 @@ class NewsRoom:
             items, report = sources.gather(self.cfg, self.log)
             self.last_report = report
             stock = self.stock_items()
-            body, meta = editor.edit(items + stock, key, self.cfg, self.log, market=self.market())
+            slot_ts = int(self.current_slot().timestamp())
+            picked, cstat = curate.curate(items + stock, self.rules.load(), self.seen.load_for(slot_ts))
+            body, meta = editor.edit(picked, key, self.cfg, self.log, market=self.market())
+            meta["curate"] = cstat
+            try:
+                self.seen.record(picked, curate.published_ids(body), slot_ts)
+            except OSError as e:
+                self.log("[news] 跨期记忆没存上：%s" % e)
             slot = self.current_slot()
             now = _now()
             ed = {"v": 1, "made_at": int(time.time()), "slot_ts": int(slot.timestamp()),
@@ -171,7 +181,9 @@ class NewsRoom:
             self.last_error = ""
             self.fails = 0
             self._prune()
-            self.log("[news] %s 编好了：读 %d 条，花 ¥%.3f，%ss" % (ed["name"], ed["n_read"], meta["cost"], meta["seconds"]))
+            self.log("[news] %s 编好了：读 %d 条（挡掉 %d、合并 %d、跳过旧闻 %d，给编辑 %d），花 ¥%.3f，%ss" % (
+                ed["name"], ed["n_read"], cstat["blocked"] + cstat["noise"], cstat["merged"], cstat["repeat"], cstat["out"],
+                meta["cost"], meta["seconds"]))
             return {"ok": True}
         except editor.EditorError as e:
             if e.usage:
@@ -327,6 +339,16 @@ class NewsRoom:
             self._spawn(True)
 
     # ---------------- 给页面 ----------------
+    def rules_status(self):
+        """筛选规则 + 上一期本地初筛挡掉了多少（给 Vesper 和页面）。"""
+        r = self.rules.load()
+        ed = self.latest() or {}
+        st = (ed.get("meta") or {}).get("curate") or {}
+        return {"block": r["block"], "watch": r["watch"], "builtin_noise": "广告、赞助、招聘、抽奖、优惠券、网络研讨会这类标题默认就挡",
+                "last_edition": {"name": ed.get("name"), "read": st.get("in"), "blocked": st.get("blocked"), "noise": st.get("noise"),
+                                 "merged": st.get("merged"), "repeat_skipped": st.get("repeat"), "watch_hits": st.get("watch"),
+                                 "to_editor": st.get("out")} if st else None}
+
     def snapshot(self):
         ed = self.latest()
         nxt = self.next_slot()

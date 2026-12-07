@@ -1,0 +1,32 @@
+# Tidings（手机版）离线测试：不联网、不花钱。改了 tidings/ 或 manager/memsync.py 就跑。
+# Tidings offline tests: no network, no cost. Runs when tidings/ or manager/memsync.py changes.
+name: tidings
+on:
+  push:
+    paths: ["tidings/**", "manager/memsync.py", ".github/workflows/tidings.yml"]
+  pull_request:
+    paths: ["tidings/**", "manager/memsync.py", ".github/workflows/tidings.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: 装依赖 / Install
+        run: pip install -r tidings/requirements.txt -r tidings/requirements-images.txt
+      - name: 离线测试 / Offline tests
+        working-directory: tidings
+        run: python -m unittest discover -s tests -t . -v
+      - name: 脚本语法 / Script syntax
+        run: |
+          bash -n tidings/deploy/install.sh
+          python -m py_compile manager/memsync.py
+          for f in tidings/web/js/*.js tidings/web/sw.js; do node --check "$f"; done

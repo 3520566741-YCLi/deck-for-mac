@@ -137,7 +137,10 @@ def volumes(max_age=10):
         root_dev = os.stat("/System/Volumes/Data").st_dev
     except OSError:
         root_dev = os.stat("/").st_dev
+    ntfs_rw = _ntfs_rw()
     for dev, mnt, flags in _mounts():
+        if mnt in ntfs_rw:  # Deck 开了写入的 NTFS 盘：ntfs-3g（FSKit）挂的，mount 里的设备名不一定是 /dev/diskN
+            dev = "/dev/" + ntfs_rw[mnt]
         if not mnt.startswith("/Volumes/") or not dev.startswith("/dev/disk") or "nobrowse" in flags:
             continue
         name = os.path.basename(mnt)
@@ -159,11 +162,27 @@ def volumes(max_age=10):
         if any(r in (info.get("FilesystemType") or "") for r in ("smbfs", "nfs", "afp", "webdav")):
             continue
         vid = "v" + re.sub(r"[^0-9A-Za-z]", "", (info.get("VolumeUUID") or info.get("DiskUUID") or dev))[-12:]
-        vols.append({"id": vid, "name": info.get("VolumeName") or name, "mount": mnt, "total": t, "free": f,
-                     "pct": round(100.0 * (t - f) / t, 1) if t else None, "ext": True,
-                     "fs": info.get("FilesystemUserVisibleName") or info.get("FilesystemType") or ""})
+        v = {"id": vid, "name": info.get("VolumeName") or name, "mount": mnt, "total": t, "free": f,
+             "pct": round(100.0 * (t - f) / t, 1) if t else None, "ext": True,
+             "fs": info.get("FilesystemUserVisibleName") or info.get("FilesystemType") or ""}
+        if (info.get("FilesystemType") or "").lower() == "ntfs" or mnt in ntfs_rw:
+            v["ntfs"] = {"dev": dev[5:], "state": "rw" if mnt in ntfs_rw else "ro"}  # macOS 自带的 NTFS 只能读
+        vols.append(v)
     _vol_cache[:] = [time.time(), vols]
     return vols
+
+
+def _ntfs_rw():
+    """{挂载点: diskNsM}：Deck 用 ntfs-3g 挂成可写的 NTFS 盘（manager/ntfsdisk.py）。没装 NTFS 组件就是空的，不多跑命令。"""
+    try:
+        import ntfsdisk
+        if not os.path.exists(ntfsdisk.HELPER):
+            return {}
+        if ntfsdisk._cache[1] is None or time.time() - ntfsdisk._cache[0] > 30:
+            ntfsdisk.disks(30)
+        return ntfsdisk.rw_mounts()
+    except Exception:  # noqa: BLE001
+        return {}
 
 
 def _vol(vid):
@@ -250,6 +269,8 @@ def owner(path):
                 guess = _bundle_app(rest) if "." in rest and not rest.endswith(".app") else ""
                 return guess or rest, desc
             return app, desc
+    if "/com.google.Chrome.code_sign_clone" in path:
+        return "Chrome", "Chrome 运行时给自己做的副本（约 1.4GB），正常退出 Chrome 会自己删；没删掉的旧副本每日清理会清，正在用的那份不能动"
     if VAR_USER and (path == VAR_USER or path.startswith(VAR_USER + "/")):
         return "系统临时文件", "/var/folders 里你自己的那份，重启或应用退出时多半会清"
     rel = path[len(HOME) + 1:] if path.startswith(HOME + "/") else path
@@ -779,7 +800,7 @@ def overview(vid="mac"):
     day = _pick(lst, 86400) if lst else None
     g = growth(vid, 86400, 3)
     top = g["rows"][0] if g.get("rows") else None
-    return {"vols": [{k: x[k] for k in ("id", "name", "total", "free", "pct", "ext")} for x in vols], "vid": vid,
+    return {"vols": [dict({k: x[k] for k in ("id", "name", "total", "free", "pct", "ext")}, **({"ntfs": x["ntfs"]} if x.get("ntfs") else {})) for x in vols], "vid": vid,
             "day_drop": (day["free"] - v["free"]) if day and v else None, "day_span": (lst[-1]["at"] - day["at"]) if day else None,
             "top": top and {"app": top["app"] or top["name"], "delta": top["delta"]},
             "snap_at": lst[-1]["at"] if lst else None, "fda": has_fda()}

@@ -1,4 +1,4 @@
-/* 工具箱面板：卸载应用（连同残留）、垃圾清理、文件管理、应用更新、键盘清洁。
+/* 工具箱面板：卸载应用（连同残留）、垃圾清理、文件管理、应用更新、小工具（键盘清洁、NTFS 读写）。
    后端在 manager/apptools.py。规矩：先列清单给你看，勾好后点按钮、再点一次确认，才移进废纸篓；不直接删除任何东西。
    这个文件只在本机打开监控台时加载（iPad 上只显示卡片摘要）。 */
 (function () {
@@ -10,7 +10,7 @@
   var WIN = document.documentElement.classList.contains("os-win");
   var S = { tab: "apps", apps: null, q: "", sort: "name", plan: null, result: null, busy: "", junk: null, files: null, space: null,
             updates: null, upJob: null, arm: null, minMb: 200, err: "", openD: {},
-            clean: null, cOpt: { seconds: 90, black: true, mouse: false } };
+            clean: null, cOpt: { seconds: 90, black: true, mouse: false }, nt: null, ntErr: "" };
   var TABS = [["apps", "卸载应用"], ["junk", "垃圾清理"], ["files", "文件"], ["updates", "更新"], ["clean", "小工具"]];
 
   function api(op, body, cb) {
@@ -56,6 +56,7 @@
     if (focus === "tbq") { var q = $("tbq"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
     if (S.tab === "apps" && !S.apps && !S.busy) loadApps();
     if (S.tab === "clean" && !S.clean && S.busy !== "clean") cleanLoad();
+    if (S.tab === "clean" && !WIN) ntWatch();
     if (S.tab === "updates" && !S.updates && !S.busy) api("updates/last", {}, function (r) { S.updates = r.at ? r : {}; draw(); });
   }
 
@@ -154,7 +155,7 @@
   }
   function cleanView() {
     var c = S.clean;
-    var intro = note("不动文件的随手小工具，以后新加的也放在这一页。", "muted");
+    var intro = note("随手用的小工具，以后新加的也放在这一页。", "muted");
     if (!c) return intro + note("正在看键盘的状态…");
     var locked = c.state === "locked";
     var ways = WIN && c.unlock_ways ? c.unlock_ways.map(function (w) { return [true, w]; }) : [
@@ -194,7 +195,91 @@
         '<div class="kc-sec kc-act">' + btn("cgo", S.busy === "cgo" ? "正在锁…" : "开始清洁", S.busy || c.installed === false ? " disabled" : "", "primary kc-go") + last + "</div>";
     }
     return intro + '<div class="gtitle">清洁</div><div class="group kc-card">' + head + errHtml + body + "</div>" + waysHtml +
-      note(WIN ? "电源键和 Ctrl+Alt+Del 是系统保留的，软件挡不住，擦到那里轻一点；按到时会自动解锁。" : "电源键和 Touch ID 直连硬件，软件挡不住，擦到那里轻一点；按到让 Mac 睡眠时会自动解锁。", "muted");
+      note(WIN ? "电源键和 Ctrl+Alt+Del 是系统保留的，软件挡不住，擦到那里轻一点；按到时会自动解锁。" : "电源键和 Touch ID 直连硬件，软件挡不住，擦到那里轻一点；按到让 Mac 睡眠时会自动解锁。", "muted") +
+      (WIN ? "" : ntView());
+  }
+
+  // ------------------------------------------------ NTFS 读写（后端 manager/ntfsdisk.py；macFUSE FSKit 模式 + ntfs-3g，root 助手只做挂载 / 卸载）
+  // Windows 格式的移动硬盘 macOS 只能读。这里一键装好组件，插上的 NTFS 盘可以「开启写入 / 改回只读 / 安全推出」。
+  var ntTimer = null, ntTick = 0, ntBusyReq = false;
+  function ntLoad() {
+    if (ntBusyReq) return; ntBusyReq = true;
+    api("ntfs/status", {}, function (r) { ntBusyReq = false; ntSet(r); });
+  }
+  function ntSet(r) {
+    if (r && r.error && !r.setup) { S.ntErr = r.error; } else { S.nt = r; if (r && r.error) S.ntErr = r.error; }
+    var lastAt = S.nt && S.nt.last && S.nt.last.at;
+    if (lastAt && lastAt !== S.ntLastSeen) {
+      if (S.ntLastSeen) H.toast(S.nt.last.msg);  // 第一次打开时不弹旧结果
+      S.ntLastSeen = lastAt;
+    }
+    if (open() && S.tab === "clean") draw();
+  }
+  // 打开「小工具」页时：正在做事或正在安装就每 2 秒问一次，平时每 6 秒（插上新盘能自己冒出来）；关掉面板就停
+  function ntWatch() {
+    if (ntTimer) return;
+    if (!S.nt) ntLoad();
+    ntTimer = setInterval(function () {
+      if (!open() || S.tab !== "clean" || document.hidden) { clearInterval(ntTimer); ntTimer = null; return; }
+      var n = S.nt, fast = n && (n.busy || (n.setup && n.setup.install && n.setup.install.state === "running"));
+      if (fast || ++ntTick % 3 === 0) ntLoad();
+    }, 2000);
+  }
+  function ntStep(ok, label, sub, now) {
+    return '<div class="li nt-step"><span class="dot ' + (ok ? "ok" : now ? "warn" : "idle") + '"></span><span class="t">' + label +
+      (sub ? '<br><small class="muted">' + sub + "</small>" : "") + "</span>" + (ok ? '<span class="r nt-ok">' + H.icon("check") + "</span>" : "") + "</div>";
+  }
+  var NT_STATE = { rw: ["可写", "nt-rw"], ro: ["只读", "nt-ro"], off: ["没挂上", "nt-off"] };
+  function ntDisk(d, busy) {
+    var st = NT_STATE[d.state] || NT_STATE.off, mine = busy && busy.dev === d.dev;
+    var acts = "";
+    if (mine) acts = '<span class="nt-doing">' + esc({ rw: "等你输入密码，正在开启写入…", ro: "正在改回只读…", eject: "正在推出…" }[busy.op] || "正在处理…") + "</span>";
+    else if (d.state === "rw") acts = btn("ntro", "改回只读", ' data-v="' + esc(d.dev) + '"' + (busy ? " disabled" : "")) +
+      btn("ntej", "推出", ' data-v="' + esc(d.dev) + '"' + (busy ? " disabled" : ""), "primary");
+    else {
+      var k = "ntrw:" + d.dev;
+      acts = btn("ntrw", armed(k) ? "再点一次开启" : "开启写入", ' data-v="' + esc(d.dev) + '"' + (busy || !S.nt.setup.ready ? " disabled" : ""), armed(k) ? "danger armed" : "primary") +
+        btn("ntej", "推出", ' data-v="' + esc(d.dev) + '"' + (busy ? " disabled" : ""));
+    }
+    return '<div class="kc-sec nt-disk"><div class="nt-dh">' + '<span class="nt-di">' + H.icon("usb") + '</span><span class="nt-dn"><b>' + esc(d.name) + "</b>" +
+      '<small class="muted num">' + esc(d.size_h || "") + (d.mount ? " · " + esc(d.mount) : "") + "</small></span>" +
+      '<span class="nt-chip ' + st[1] + '">' + st[0] + "</span></div>" +
+      '<div class="kc-act nt-act">' + acts + "</div></div>";
+  }
+  function ntView() {
+    var n = S.nt;
+    var head = '<div class="kc-head"><span class="kc-ic">' + H.icon("ntfs") + '</span><span class="kc-tt"><b>NTFS 读写</b><small>让 Windows 格式的移动硬盘也能写入</small></span>' +
+      (n && n.disks && n.disks.some(function (d) { return d.state === "rw"; }) ? '<span class="badge kc-on">可写</span>' : "") + "</div>";
+    if (!n) return '<div class="gtitle">磁盘</div><div class="group kc-card">' + head + '<div class="kc-sec">' + note(S.ntErr ? esc(S.ntErr) : "正在看插着哪些 NTFS 盘…", S.ntErr ? "warn-t" : "") + "</div></div>";
+    var s = n.setup || {}, ins = s.install || {}, running = ins.state === "running", html = "";
+    if (!s.ready) {
+      var steps = ntStep(s.macos_ok, "macOS 26 以上", s.macos_ok ? "" : "这台 Mac 是 macOS " + (s.macos || "?") + "，系统太旧用不了这种不装内核扩展的方式") +
+        ntStep(s.macfuse, "macFUSE", "开源文件系统组件，FSKit 模式，不装内核扩展", running && !s.macfuse) +
+        ntStep(s.ntfs3g, "ntfs-3g", "开源 NTFS 驱动，Deck 自动下载源码、核对校验值后编译", running && s.macfuse && !s.ntfs3g) +
+        ntStep(s.helper, "NTFS 助手", "只会把外置 NTFS 盘换成可写挂载，每次用都要你输密码", running && s.ntfs3g && !s.helper) +
+        ntStep(s.fskit === "on", "在系统设置里打开 macFUSE", "通用 → 登录项与扩展 → 文件系统扩展", s.helper && s.fskit !== "on");
+      var needFs = s.macfuse && s.ntfs3g && s.helper && s.fskit !== "on";
+      var bt = !s.macos_ok ? "" : needFs ? btn("ntset", "打开系统设置", "", "primary kc-go")
+        : btn("ntins", running ? "正在安装…" : ins.state === "error" ? "重新安装" : "一键安装", running ? " disabled" : "", "primary kc-go");
+      html += '<div class="kc-sec"><div class="kc-lab">第一次用要装好这几样</div><div class="list nt-steps">' + steps + "</div></div>" +
+        (running ? '<div class="kc-sec">' + note(esc(ins.step || "正在准备…")) + "</div>" : "") +
+        (ins.state === "error" && ins.error ? '<div class="kc-sec">' + note(esc(ins.error), "warn-t") + "</div>" : "") +
+        (s.macos_ok ? '<div class="kc-sec kc-act">' + bt + '<small class="muted kc-last">' + (needFs ? "打开那个开关后回来就能用" : "中途会弹出系统密码框，要你输 Mac 开机密码") + "</small></div>" : "");
+    }
+    var ds = n.disks || [];
+    if (s.macos_ok) {
+      if (!ds.length) html += '<div class="kc-sec">' + note("现在没插 NTFS 格式的盘。插上以后会出现在这里。", "muted") + "</div>";
+      else html += ds.map(function (d) { return ntDisk(d, n.busy); }).join("");
+      if (ds.length && s.ready && ds.some(function (d) { return d.state !== "rw"; })) html += '<div class="kc-sec">' + note("「开启写入」每次都会弹系统密码框，输 Mac 开机密码确认；改回只读和推出不用。", "muted") + "</div>";
+    }
+    var last = n.last && Date.now() / 1000 - (n.last.at || 0) < 600 && !n.last.ok ? '<div class="kc-sec">' + note(esc(n.last.msg), "warn-t") + "</div>" : "";
+    var healed = (n.healed || []).slice(-1).map(function (e) {
+      return '<div class="kc-sec">' + note(esc("自动恢复过一次：" + e.why + "，已退回只读（" + ago(e.at) + "）"), "warn-t") + "</div>"; }).join("");
+    var foot = s.ntfs3g || s.helper ? '<div class="kc-sec kc-act">' + btn("ntrm", armed("ntrm") ? "再点一次移除" : "移除 NTFS 组件", "", armed("ntrm") ? "danger armed" : "danger") +
+      '<small class="muted kc-last">移进废纸篓；macFUSE 别的软件也可能在用，不动</small></div>' : "";
+    return '<div class="gtitle">磁盘</div><div class="group kc-card nt-card">' + head + last + healed + html + "</div>" +
+      note("开启写入前：重要文件先备份；拔盘前一定先点「推出」，等它变没了再拔。Windows 没有完全关机（快速启动、休眠）的盘为了不损坏数据只能只读，回 Windows 按住 Shift 点「关机」就好。", "muted") +
+      (foot ? '<div class="group kc-card">' + foot + "</div>" : "");
   }
   // 原生锁屏面板跟着 Deck 的皮肤和白天/夜里走
   function look() {
@@ -336,6 +421,22 @@
       return api("clean/stop", {}, function (r) { S.busy = ""; cleanSet(r); if (r.state !== "locked") H.toast("键盘已解锁"); });
     }
     if (t === "cmore") return api("clean/extend", {}, function (r) { cleanSet(r); });
+    if (t === "ntrw") {
+      var dv = el.getAttribute("data-v");
+      if (!armed("ntrw:" + dv)) return arm("ntrw:" + dv);
+      S.arm = null;
+      return api("ntfs/act", { dev: dv, op: "rw" }, function (r) { if (r.error && !r.setup) H.toast(r.error); ntSet(r); });
+    }
+    if (t === "ntro" || t === "ntej") {
+      return api("ntfs/act", { dev: el.getAttribute("data-v"), op: t === "ntro" ? "ro" : "eject" }, function (r) { if (r.error && !r.setup) H.toast(r.error); ntSet(r); });
+    }
+    if (t === "ntins") return api("ntfs/install", {}, ntSet);
+    if (t === "ntset") return api("ntfs/settings", {}, function () {});
+    if (t === "ntrm") {
+      if (!armed("ntrm")) return arm("ntrm");
+      S.arm = null;
+      return api("ntfs/remove", {}, function (r) { if (r.error) H.toast(r.error); else H.toast("NTFS 组件已移进废纸篓"); ntSet(r); });
+    }
     if (t === "junkscan") {
       S.busy = "junk"; S.junk = null; S.prog = ""; draw();
       return job("junk/scan", {}, function (p) { S.prog = p; }, function (r) {
@@ -417,5 +518,11 @@
     if (open() && e.target.id === "tbq") { S.q = e.target.value; draw(); }
   });
 
-  window.DeckTools = { render: render };
+  // 别处（磁盘面板、Vesper）直接打开某一页
+  function show(tab) {
+    if (tab) { S.tab = tab; S.top = true; }
+    if (open()) render(); else H.openSheet("__tools");
+    if (S.tab === "clean") { S.nt = S.nt || null; ntLoad(); }
+  }
+  window.DeckTools = { render: render, show: show };
 })();

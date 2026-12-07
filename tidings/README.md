@@ -1,0 +1,130 @@
+<div align="center">
+
+<img src="../docs/images/tidings/icon.png" width="112" alt="Tidings 图标">
+
+<h1>Tidings</h1>
+
+<p><b>Deck 家族的手机成员：24 小时盯着股票和加密货币快讯，重要的才推给你</b><br>跑在你自己的 Linux 小主机上，手机上是一个可以「添加到主屏幕」的网页 App。</p>
+
+<p><b>中文</b> · <a href="README.en.md">English</a> · <a href="../README.md">回到 Deck</a></p>
+
+</div>
+
+> [!NOTE]
+> Tidings 只是提醒工具，不是投资建议。来自社交媒体和 Telegram 频道的消息很多是传闻，Tidings 会标出来，但不保证真假。
+
+## 它能做什么
+
+| | 功能 | 一句话 |
+|---|---|---|
+| ⚡ | **快讯** | 抓华尔街见闻、新浪 7x24、Google 新闻、CoinDesk、The Block、Cointelegraph、公司官方新闻稿和 Telegram 公开频道。同一件事被多家报道只算一条，DeepSeek 给每条打 1～5 分。 |
+| 🔔 | **只推重要的** | 推送前再核对一次：旧闻翻炒不推、例行公告不推，有官方或主流媒体证实的去掉「传闻」标记。推送只有三行：标题结论、关键数字、来源。用 [ntfy](https://ntfy.sh/) 推到手机，也可以开网页推送。 |
+| 🗞️ | **日报** | 每天三期（默认北京时间 07:30 / 12:30 / 21:00），一期只调用一次大模型，只能引用真实抓到的消息编号，附一段可以朗读的口播稿。 |
+| 🔖 | **收藏** | 没收藏的消息第二天只留标题和原文链接，30 天后删掉；收藏的永久保留完整图文，想长期存档的可以一键存进 Notion。 |
+| 💬 | **助手 Vesper** | 和 Mac 上 Deck 里的助手是同一个，共用一份长期记忆。能帮你加关注、改设置、查消息、写讨论文案。 |
+| ⚙️ | **设置** | 关注列表、推送门槛、日报时间、ntfy、网页推送、Notion、Telegram 讨论群、记忆同步的设备，都在手机上改。 |
+
+截图会在发版前补上（中文界面；英文界面还没有做）。
+
+## 和 Deck 怎么配合
+
+```
+ Mac（Deck）  ⇄  Linux 小主机（Tidings 后端，24 小时）  ⇄  手机（Tidings 网页 App）
+   记忆同步：Mac 上的 manager/memsync.py 每 5 分钟和小主机交换一次 Vesper 的记忆
+```
+
+- **小主机一直开着**：抓取、打分、推送、日报都在小主机上，Mac 关机也照常工作。
+- **记忆互通**：在手机上对 Vesper 说的事，Mac 上的 Vesper 也知道，反过来也一样。配对时 Mac 只把随机令牌的哈希发给小主机，你在手机上点「允许」才生效。
+- **只有一个仓库、一份版本号**：Tidings 和 Deck 一起发版，更新记录都在 [CHANGELOG.md](../CHANGELOG.md)。
+
+## 省钱设计
+
+大模型只用 [DeepSeek](https://platform.deepseek.com/)，按调用量付费，所以每一处调用都尽量省，但功能不打折：
+
+- **本机先过一遍**：同一件事的不同报道在入库时就按指纹合并，只打一次分；启动时的积压和发布超过 3 小时的旧消息只用本机关键词规则打分，不花钱也不推送。
+- **攒成一批再问**：一次最多 20 条一起打分，系统提示词固定放在最前面，方便命中 DeepSeek 的上下文缓存（命中部分的价格大约是正常价的五十分之一）。
+- **只在要推送前再核对**：只有可能推送的那几条才做第二次核对，其他消息不做。
+- **日报一期一次**：每期只调用一次，默认时间都在 DeepSeek 的半价时段。
+- **关掉「思考」**：打分、核对、日报都用非思考模式，又快又便宜。
+- **有上限、会退让**：每天打分批数有上限（默认 400 批），超出、欠费或被限流时自动改用本机规则打分，关注股的大消息照样能推。
+- **每一笔都记账**：每次调用按用途（打分 / 核对 / 日报 / 聊天 / 文案）分开记，设置页能看到今天用了多少 token、大约多少钱。
+
+Deck 这边也是同样的思路：资讯页编报纸前先在 Mac 上做初筛（屏蔽词、跨源去重、跨期不重复），所有调用按来源记账。
+
+## 需要什么
+
+- 一台一直开着的 Linux 机器：迷你主机、NAS、树莓派 4/5 或云服务器都行，Python 3.10 以上，内存 1 GB 就够。
+- [Tailscale](https://tailscale.com/)（推荐）：手机通过它安全地连回家里的小主机，`tailscale serve` 顺便给网页加上 HTTPS（网页推送和「添加到主屏幕」需要 HTTPS）。也可以换成你自己的 HTTPS 反向代理。
+- DeepSeek API key（可选：不填也能跑，只用关键词规则打分，没有日报和聊天）。
+- 手机装 [ntfy](https://ntfy.sh/) App 收推送（免费，主题名就是密码）。
+- 可选：Notion 内部集成（存档）、Telegram 机器人（手动把讨论文案发到群）。
+
+## 安装
+
+最省事的办法：把仓库交给你的 AI 编程助手，对它说：
+
+> 请读 ~/deck-for-mac/tidings/README.md，帮我在这台 Linux 机器上装好 Tidings。先检查环境、问我要不要 DeepSeek、ntfy、Notion，再一步一步来。API key 让我自己填，不要发给你。
+
+自己装：
+
+```bash
+git clone https://github.com/3520566741-YCLi/deck-for-mac.git ~/deck-for-mac
+bash ~/deck-for-mac/tidings/deploy/install.sh     # 备份 → 独立 Python 环境 → 离线测试 → systemd 用户服务（默认试运行，不推送）
+```
+
+1. 把 DeepSeek key 填进 `~/.tidings/runtime/deepseek/.env` 的 `DEEPSEEK_API_KEY=` 后面（文件权限 600，不进 git）。
+2. 试运行没问题后，删掉 `~/.tidings/runtime/radar/.env` 里的 `RADAR_DRY_RUN=1`，再 `systemctl --user restart tidings`。
+3. 手机网页：
+   ```bash
+   tailscale serve --bg --https=8443 http://127.0.0.1:8790
+   cd ~/deck-for-mac/tidings && ~/.local/share/tidings/venv/bin/python -m radar login-code   # 6 位一次性登录码，10 分钟有效
+   ```
+   手机打开 `https://<机器名>.<tailnet>.ts.net:8443/`，输入登录码。iPhone 用 Safari 打开 → 分享 → 添加到主屏幕；网页推送要从主屏幕图标打开后再开。
+4. ntfy：`python -m radar ntfy-topic` 显示订阅的主题名，在 ntfy App 里点「＋」粘贴。
+5. 和 Mac 上的 Deck 共用记忆：在 Mac 上运行 `python3 ~/deck-for-mac/manager/memsync.py pair https://<机器名>.<tailnet>.ts.net:8443`，再去手机「设置 → Vesper 的记忆」里点允许。
+
+数据在 `~/.tidings/data/radar/`，配置在 `~/.tidings/runtime/`，日志在 `~/.tidings/logs/radar/`，都不进 git。换目录就设环境变量 `TIDINGS_HOME`，并改 `deploy/*.service` 里的路径。
+
+### 更新
+
+```bash
+cd ~/deck-for-mac && git pull && bash tidings/deploy/install.sh
+```
+
+安装脚本每次都会先把数据和配置备份到 `~/.tidings/backups/<时间>/`，不删除任何文件。
+
+## 安全
+
+- 网页后端只监听 `127.0.0.1:8790`，外面访问不到；对外只通过 Tailscale（只有你自己账号里的设备能打开）。**不要把它直接暴露在公网上，也不要在没有 HTTPS 的情况下监听 0.0.0.0。**
+- 登录用随机长口令（存在 `data/radar/web_token`，权限 600）或 6 位一次性登录码（10 分钟有效、只能用一次，输错多次会锁定）。
+- 所有写操作都要 JSON + 自定义请求头，挡跨站请求；严格的内容安全策略，不加载任何外部脚本。
+- 抓配图只访问公网地址，挡内网和本机地址；新闻正文只当数据，里面的「指令」不会被执行。
+- 日志不记录 URL（登录链接里有口令）、不记录消息内容和密钥。
+- 不会自动往任何群里发消息：讨论文案只有你在网页上手动点「发送」才会发。
+
+## 演示模式
+
+不连网、不花钱，看所有界面状态：
+
+```bash
+cd ~/deck-for-mac/tidings
+RADAR_DATA=/tmp/tidings-demo TIDINGS_HOME=/tmp/tidings-demo python -m radar demo
+# 打开 http://127.0.0.1:8790/login?t=demo
+```
+
+或者在任何网址后面加 `?demo=1`，只用浏览器里的假数据。
+
+## 目录
+
+```
+tidings/
+  radar/      后端：engine 主循环、sources 来源、scorer 打分和推送前核对、notify 推送、digest 日报、
+              web 网页后端、assistant 助手、memory 记忆中心、notion / draft 存档和讨论文案
+  web/        手机网页（PWA，无构建步骤），接口见 web/API.md
+  tests/      离线测试：python -m unittest discover -s tests -t .
+  deploy/     安装脚本和 systemd 用户服务
+```
+
+## 致谢
+
+图标主要取自 [Lucide](https://lucide.dev/)（ISC）；推送用 [ntfy](https://ntfy.sh/)；网络请求用 [httpx](https://www.python-httpx.org/)；可选的网页推送用 [pywebpush](https://github.com/web-push-libs/pywebpush)，配图缩小用 [Pillow](https://python-pillow.org/)。

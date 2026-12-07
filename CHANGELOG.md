@@ -3,6 +3,38 @@
 版本号规则：小修小补升第三位（0.1.0 → 0.1.1），加新功能升第二位（0.1.x → 0.2.0）。旧版本一直保留在 [Releases](../../releases)。
 Versioning: fixes bump the patch number (0.1.0 → 0.1.1), new features bump the minor number (0.1.x → 0.2.0). Every old version stays on the [Releases](../../releases) page.
 
+## v0.5.0
+
+Deck 家族：手机版 Tidings 开源并入这个仓库，和 Mac 上的助手共用一份记忆；Mac 版加了灵感库、资讯页本机初筛和按来源记账。这一版只更新 Mac 和 Tidings；Windows 版停在 v0.3.0。
+The Deck family: Tidings, the phone app, is now open source in this repository and shares one memory with the assistant on your Mac. The Mac version adds an inspiration library, a local news pre-filter and usage logged by source. This release updates Mac and Tidings; Windows stays at v0.3.0.
+
+### 新增 / Added
+
+- **Tidings（手机版）**：在你自己的 Linux 小主机上 24 小时抓股票和加密货币快讯，DeepSeek 打 1～5 分，推送前再核对一次，重要的才用 ntfy（或网页推送）发到手机；每天三期日报；收藏、存 Notion、讨论文案；手机上的网页 App 可以添加到主屏幕。安装、省钱设计和安全说明见 [tidings/README.md](tidings/README.md)。
+  **Tidings (phone)**: runs 24/7 on your own Linux box, pulls stock and crypto news, scores each item 1–5 with DeepSeek, checks again before pushing, and only sends what matters to your phone via ntfy (or Web Push). Three briefs a day; save, archive to Notion, draft discussion posts; the phone web app can be added to the Home Screen. Install guide, cost design and security notes in [tidings/README.en.md](tidings/README.en.md).
+- **共用记忆**：`manager/memsync.py` 每 5 分钟把 Mac 上助手的长期记忆和 Tidings 交换一次。配对时只发随机令牌的哈希，要你在手机上点「允许」才生效。
+  **Shared memory**: `manager/memsync.py` swaps the assistant's long-term memory between your Mac and Tidings every 5 minutes. Pairing sends only the hash of a random token and needs you to tap Allow on your phone.
+- **灵感库**：第四个页签，收藏值得学的网页；每天在 DeepSeek 半价时段联网新收录一个「待决定」（网址必须来自搜索结果，本机真打开核实过），每天花费有上限。只有收藏和删除，删了能放回。助手也能读、能加、能标记。
+  **Inspiration library**: a fourth tab for web pages worth learning from. Once a day, in DeepSeek's half-price hours, it finds one new candidate for you to decide on (the URL must come from search results and is opened locally to verify it), with a daily spending cap. Just Save and Delete; deleted items can be restored. The assistant can read, add and mark items too.
+- **NTFS 读写（实验性）**：工具箱「小工具」里给 NTFS 移动硬盘开写入（macFUSE + ntfs-3g）。默认只读，开写入每次都要输密码；改回只读、推出、出错自愈由一个只做这几件事的后台看守负责。还没在足够多的硬盘上实测，重要数据请先备份。
+  **NTFS read/write (experimental)**: enable writing to NTFS drives under Toolbox → Tools (macFUSE + ntfs-3g). Read-only by default; enabling writes asks for your password every time. A small background helper that does nothing else handles switching back to read-only, ejecting and recovering. Not yet tested on many drives; back up important data first.
+
+### 改动 / Changed
+
+- **资讯页本机初筛**：编报纸前先在 Mac 上过一遍：广告、招聘、抽奖这类噪音直接挡掉；同一件事被多家报道合成一条，标「另有 N 家报道」；上一期登过的不再给编辑看；命中你关注词的必进候选。规则可以让助手改。
+  **Local news pre-filter**: before the paper is edited your Mac drops ads, job posts and giveaways, merges reports of the same story (marked "N more outlets"), skips what ran in the previous edition, and always keeps items that match your watch words. The assistant can change the rules.
+- **大模型用量按来源记账，花得更少**：每一笔调用记下是谁花的（助手、日报、Agent 进度、灵感库……），设置里能看到；Agent 进度的自动整理降频；简单指令在本机直接做，不调大模型。
+  **LLM usage logged by source, and lower**: every call records what spent it (assistant, brief, agent progress, inspiration library…), visible in Settings. Agent-progress summaries run less often, and simple commands are handled locally without the LLM.
+- 顶栏放不下时按实测宽度一级级让位，不再压住日期和页签。
+  The top bar now gives way step by step, based on measured widths, instead of overlapping the date and tabs.
+- 每日清理补上桌面应用的网页缓存，助手可以马上清一次。
+  Daily cleanup now covers desktop apps' web caches, and the assistant can run it on demand.
+
+### 修复 / Fixed
+
+- 助手执行「看看行情」这类只读请求时，不会再被当成你同意了上一个待确认的操作。
+  A read-only request such as "check the market" is no longer taken as approval of a pending confirmation.
+
 ## v0.4.0 · 2026-11-09
 
 Agent 进度：Claude Code、Codex、DeepSeek Harness 干到哪了，直接看卡片。这一版只更新 Mac；Windows 版停在 v0.3.0。

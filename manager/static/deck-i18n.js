@@ -88,7 +88,7 @@
       "Refreshes every 3 s, same source as Activity Monitor. “Quit” is a normal quit (unsaved work may be lost); “Force” ends it at once. System processes and other users' processes can't be ended. Vesper looks once when you open this card and won't spend again within 1 minute.",
     "Deck 监控台的后台服务，结束了监控台就停了": "Deck's dashboard backend; ending it stops the dashboard",
     "「1 小时」": "“1 h”", "最早能看到。": " to see it soonest.",
-    "监控台": "Dashboard", "管家": "Butler", "资讯": "News", "添加": "Add", "完成": "Done", "撤销": "Undo", "重试": "Retry",
+    "监控台": "Dashboard", "管家": "Butler", "资讯": "News", "灵感库": "Inspiration", "有等你决定的新站": "A new site is waiting for you", "切到了灵感库": "Switched to Inspiration", "添加": "Add", "完成": "Done", "撤销": "Undo", "重试": "Retry",
     "连不上 Mac 管家": "Can't reach Mac Butler", "确认 Mac 没睡眠、Mac 管家在运行，iPad 和 Mac 在同一个 Wi-Fi。": "Make sure the Mac is awake, Mac Butler is running, and the iPad is on the same Wi-Fi.",
     "开始对话": "Start chat", "按住 ← 说话": "Hold \u2190 to talk", "正在连接…": "Connecting…", "卡片怎么排": "Card layout", "在听…": "Listening…", "在想…": "Thinking…", "在说…": "Speaking…", "回到卡片": "Back to cards", "点下面和我聊": "Tap below to talk",
     // 状态
@@ -135,6 +135,50 @@
     "检查更新": "Check for updates", "Homebrew 装的应用": "Apps installed with Homebrew", "App Store": "App Store", "打开 App Store": "Open App Store",
     "所有东西只会移进废纸篓，不会直接删除。清空废纸篓之前，都能在这里一键撤销放回原处。": "Everything only goes to the Trash, nothing is deleted outright. Until you empty the Trash, one tap here puts it back.",
     "不动文件的随手小工具，以后新加的也放在这一页。": "Handy tools that never touch your files. New ones will land on this page too.",
+    // 工具箱「小工具」→ NTFS 读写（12-03）、磁盘面板 / 主页的 NTFS 标记
+    "随手用的小工具，以后新加的也放在这一页。": "Handy little tools. New ones will land on this page too.",
+    "NTFS 读写": "NTFS Read & Write", "让 Windows 格式的移动硬盘也能写入": "Lets Windows-formatted drives take writes too",
+    "正在看插着哪些 NTFS 盘…": "Looking for NTFS drives…", "第一次用要装好这几样": "First time? These need to be set up",
+    "macOS 26 以上": "macOS 26 or later", "开源文件系统组件，FSKit 模式，不装内核扩展": "Open-source file system layer, FSKit mode, no kernel extension",
+    "开源 NTFS 驱动，Deck 自动下载源码、核对校验值后编译": "Open-source NTFS driver; Deck downloads the source, verifies its checksum and builds it",
+    "NTFS 助手": "NTFS helper", "只会把外置 NTFS 盘换成可写挂载，每次用都要你输密码": "Only switches external NTFS drives to a writable mount, and asks for your password every time",
+    "在系统设置里打开 macFUSE": "Turn on macFUSE in System Settings", "通用 → 登录项与扩展 → 文件系统扩展": "General → Login Items & Extensions → File System Extensions",
+    "打开系统设置": "Open System Settings", "一键安装": "Install", "正在安装…": "Installing…", "重新安装": "Install again", "正在准备…": "Getting ready…",
+    "打开那个开关后回来就能用": "Flip that switch, then come back", "中途会弹出系统密码框，要你输 Mac 开机密码": "macOS will ask for your Mac password along the way",
+    "「开启写入」每次都会弹系统密码框，输 Mac 开机密码确认；改回只读和推出不用。": "“Enable writing” asks for your Mac password each time; making it read-only or ejecting doesn't.",
+    "等你输入密码，正在开启写入…": "Waiting for your password, turning on writing…", "你取消了输入密码，没有开启写入": "You cancelled the password prompt, so writing wasn't enabled",
+    "这块盘上一次的 ntfs-3g 还没退出，等半分钟再点": "ntfs-3g from last time is still running on this drive; try again in half a minute",
+    "现在没插 NTFS 格式的盘。插上以后会出现在这里。": "No NTFS drive plugged in. It'll show up here when you connect one.",
+    "可写": "Writable", "只读": "Read-only", "没挂上": "Not mounted",
+    "正在开启写入…": "Turning on writing…", "正在改回只读…": "Switching to read-only…", "正在推出…": "Ejecting…", "正在处理…": "Working…",
+    "开启写入": "Enable writing", "再点一次开启": "Tap again to enable", "改回只读": "Make read-only", "推出": "Eject",
+    "移除 NTFS 组件": "Remove NTFS components", "再点一次移除": "Tap again to remove", "移进废纸篓；macFUSE 别的软件也可能在用，不动": "Moved to the Trash; macFUSE stays since other apps may use it",
+    "开启写入前：重要文件先备份；拔盘前一定先点「推出」，等它变没了再拔。Windows 没有完全关机（快速启动、休眠）的盘为了不损坏数据只能只读，回 Windows 按住 Shift 点「关机」就好。":
+      "Before enabling writing: back up important files, and always tap “Eject” and wait for the drive to disappear before unplugging. A drive Windows didn't fully shut down (Fast Startup or hibernation) stays read-only to protect your data; in Windows, hold Shift and click “Shut down” to fix that.",
+    "NTFS · 已开启写入": "NTFS · writing on", "NTFS · 只读": "NTFS · read-only", "拔盘前先在工具箱里点「推出」": "Eject it in the Toolbox before unplugging",
+    "macOS 自带的驱动只能读，开启写入后才能往里拷东西": "macOS's built-in driver is read-only; enable writing to copy files onto it", "推出或改回只读": "Eject or make read-only",
+    "NTFS 组件已移进废纸篓": "NTFS components moved to the Trash",
+    "参数不对": "Bad parameters", "参数不对（这是 Deck 的问题，不是你的盘的问题）": "Bad parameters (a Deck bug, not a problem with your drive)",
+    "这不是能处理的外置 NTFS 分区": "This isn't an external NTFS partition Deck can handle",
+    "NTFS 组件还没装好，先在上面装一下": "The NTFS components aren't installed yet; install them above first",
+    "ntfs-3g 45 秒都没挂上，已经退回只读。多半是没在「系统设置 → 文件系统扩展」里打开 macFUSE": "ntfs-3g didn't mount within 45 seconds, so the drive is back to read-only. macFUSE is probably still off in System Settings → File System Extensions",
+    "这块盘上次在 Windows 里没有完全关机（快速启动或休眠），为了不损坏数据只能只读。回到 Windows 里按住 Shift 点「关机」，或关掉快速启动，再插回来": "Windows didn't fully shut down this drive last time (Fast Startup or hibernation), so it stays read-only to protect your data. In Windows, hold Shift and click “Shut down” (or turn off Fast Startup), then plug it back in",
+    "ntfs-3g 没能挂上，已经退回只读": "ntfs-3g couldn't mount it, so the drive is back to read-only",
+    "有程序正在用这块盘上的文件（比如访达预览、播放器），先关掉再试": "An app is using files on this drive (Finder preview, a player…). Close it and try again",
+    "盘还在写入，没敢强行卸载；等一会儿再点": "The drive is still writing, so it wasn't forced off. Try again in a moment",
+    "上一个操作还没做完，等它一下": "The previous action is still running, give it a moment",
+    "没找到这块 NTFS 盘，可能已经拔掉了": "Couldn't find that NTFS drive; it may have been unplugged",
+    "先在「系统设置 → 通用 → 登录项与扩展 → 文件系统扩展」里打开 macFUSE": "First turn on macFUSE in System Settings → General → Login Items & Extensions → File System Extensions",
+    "还有盘开着写入，先改回只读或推出": "A drive still has writing on; make it read-only or eject it first",
+    "正在下载 macFUSE…": "Downloading macFUSE…", "等你输入 Mac 密码，安装 macFUSE…": "Waiting for your Mac password to install macFUSE…",
+    "正在编译 ntfs-3g（1～3 分钟）…": "Building ntfs-3g (1–3 min)…", "等你输入 Mac 密码，装 NTFS 助手…": "Waiting for your Mac password to install the NTFS helper…",
+    "最后一步：在系统设置里打开 macFUSE": "Last step: turn on macFUSE in System Settings", "装好了": "All set",
+    "NTFS 写入要 macOS 26 以上（用 macFUSE 的 FSKit 模式，不装内核扩展）": "Writing to NTFS needs macOS 26 or later (it uses macFUSE's FSKit mode, no kernel extension)",
+    "要先装苹果的命令行工具（编译 ntfs-3g 用）。已经弹出安装窗口，装完再点一次": "Apple's Command Line Tools are needed to build ntfs-3g. The installer is open; tap again when it's done",
+    "没有 Homebrew。先装 Homebrew（brew.sh），或者到 macfuse.github.io 下载 macFUSE 装好，再点一次": "Homebrew isn't installed. Install Homebrew (brew.sh), or get macFUSE from macfuse.github.io, then tap again",
+    "你取消了输入密码": "You cancelled the password prompt",
+    "ntfs-3g 进程意外退出": "ntfs-3g quit unexpectedly", "挂载点消失了": "the mount point disappeared", "挂载点 3 分钟没有反应": "the mount point didn't respond for 3 minutes",
+    "开始安装 NTFS 组件": "Started installing the NTFS components", "打开了文件系统扩展设置": "Opened File System Extensions settings",
     "清洁": "Cleaning", "擦键盘": "Wipe the keyboard", "锁住以后按什么都没反应，擦完再解锁": "Locks the keyboard so nothing reacts, unlock when you're done",
     "锁多久": "Lock for", "黑屏": "Black screen", "灰尘和指纹看得更清楚，也方便顺手擦屏幕": "Dust and fingerprints show up better, and you can wipe the screen too",
     "连触控板一起锁": "Lock the trackpad too", "开始清洁": "Start cleaning", "怎么解锁（任何一种都行）": "How to unlock (any one works)",
@@ -171,7 +215,7 @@
     "Vesper 自己的 DeepSeek 用量": "Vesper's own DeepSeek usage", "这把 key 的余额": "Balance on this key", "累计": "All time", "近 7 天": "Last 7 d", "近 30 天": "Last 30 d",
     "也可以直接问 Vesper「你用了多少」。": "You can also just ask Vesper “how much have you used”.",
     // 磁盘
-    "磁盘 · 谁在占空间": "Disk · What's using space", "量满一天后显示": "shown after a full day", "还没看出谁在涨": "nothing growing yet",
+    "磁盘 · 谁在占空间": "Disk · What's using space", "量的是外置盘第一、二层文件夹。点一行在访达里显示。": "Measures the first two folder levels of the external drive. Click a row to show it in Finder.", "量满一天后显示": "shown after a full day", "还没看出谁在涨": "nothing growing yet",
     "谁在变大": "Growing", "最近新增": "New", "谁在写硬盘": "Writing", "最近 10 分钟": "Last 10 min", "开着以来": "Since start",
     "每 5 秒刷新": "Refreshes every 5 s", "正在读取…": "Reading…", "1 小时": "1 h", "7 天": "7 d", "系统": "system",
     // 进程
@@ -248,7 +292,8 @@
     "问点什么，或者说「打开系统卡片」": "Ask anything, or “open GitHub”",
     "给 Vesper 发消息": "Message Vesper", "需要注意的事": "Things that need attention", "整理卡片": "Arrange cards", "全部刷新": "Refresh all",
     "搜仓库名、说明、语言": "Search repos, descriptions, languages", "搜仓库": "Search repos", "搜应用": "Search apps", "排序": "Sort",
-    "比如 Vesper": "e.g. Vesper", "写个中文谐音，比如 维斯帕；或英文 vest per": "Write how it sounds, e.g. vest per", "每晚自动清": "Clean nightly"
+    "比如 Vesper": "e.g. Vesper", "写个中文谐音，比如 维斯帕；或英文 vest per": "Write how it sounds, e.g. vest per", "每晚自动清": "Clean nightly",
+    "命中你的关注词": "Matches one of your watch words"
   };
 
   // ---------- 规则：带数字的句子 ----------
@@ -339,6 +384,14 @@
   for (var kw in DW) if (!(kw in D)) D[kw] = DW[kw];
 
   var R = [
+    // NTFS 读写（12-03）；外置盘的磁盘面板标题
+    [/^(.+) · 谁在占空间$/, "$1 · What's using space"],
+    [/^「(.+)」现在可以写了$/, "“$1” is now writable"], [/^「(.+)」已改回只读$/, "“$1” is read-only again"], [/^「(.+)」已推出，可以拔了$/, "“$1” is ejected, safe to unplug"],
+    [/^(开启写入|改回只读|推出)「(.+)」$/, function (m, a, n) { return { "开启写入": "Enabled writing on", "改回只读": "Made read-only:", "推出": "Ejected" }[a] + " “" + n + "”"; }],
+    [/^自动恢复过一次：(.+)，已退回只读（(.+)）$/, function (m, w, t) { return "Recovered automatically once: " + tr(w) + ", back to read-only (" + tr(t) + ")"; }],
+    [/^这台 Mac 是 macOS (.+)，系统太旧用不了这种不装内核扩展的方式$/, "This Mac runs macOS $1, too old for the no-kernel-extension route"],
+    [/^(macFUSE 没装上|NTFS 助手没装上|没装完|ntfs-3g 编译失败|下载 macFUSE 失败|没成功)：(.*)$/, function (m, a, t) {
+      return { "macFUSE 没装上": "macFUSE wasn't installed", "NTFS 助手没装上": "The NTFS helper wasn't installed", "没装完": "Setup didn't finish", "ntfs-3g 编译失败": "Building ntfs-3g failed", "下载 macFUSE 失败": "Downloading macFUSE failed", "没成功": "Didn't work" }[a] + ": " + tr(t); }],
     // 进程名「python（server.py）」：英文界面换半角括号
     [/^([A-Za-z0-9_.\- ]+)（([A-Za-z0-9_.\- \/]+)）$/, "$1 ($2)"],
     [/^CPU 主要被 (.+) 占着$/, "CPU is mostly used by $1"],
@@ -420,6 +473,9 @@
     [/^缓存命中 (.+)$/, "cache hit $1"], [/^未命中 (.+)$/, "cache miss $1"], [/^输出 (.+)$/, "output $1"],
     [/^token 按每次对话 DeepSeek 返回的用量记账；花费按官方价估算（每百万 token：$/, "Tokens are counted from what DeepSeek reports for each chat; cost is estimated at list price (per million tokens: "],
     [/^）。从 (.+) 开始记。也可以直接问 Vesper「你用了多少」。监控台上的 DeepSeek 卡片显示的是 DeepSeek Harness 的，不含这里。$/, "). Counting since $1. You can also just ask Vesper “how much have you used”. The DeepSeek card on the dashboard shows a different key, not this one."],
+    [/^近 7 天花在哪：$/, "Last 7 days, by source: "],
+    [/^(对话|Agent 进度|每日清理|进程建议|应用排查|灵感库) (<?¥[\d.]+) · (\d+) 次$/, function (m, l, c, n) { return ({ "对话": "Chat", "Agent 进度": "Agent progress", "每日清理": "Daily cleanup", "进程建议": "Process tips", "应用排查": "App check", "灵感库": "Inspiration" })[l] + " " + c + " · " + n + " calls"; }],
+    [/^本机直接做的简单指令 (\d+) 次（没调 DeepSeek）$/, "$1 simple commands handled on this Mac (no DeepSeek call)"],
     [/^联网：搜索 (\d+) 次、读网页 (\d+) 次，约 \$(.+)（DeepSeek 官方价，成功一次 \$0\.00075）$/, "Web: $1 searches, $2 page reads, ≈ $$$3 (DeepSeek list price, $0.00075 per success)"],
     [/^(.+) · 运行中 (.+)$/, function (m, v, t) { return v + " · running " + t; }],
     [/^(.+) · 未运行 · 在 Dock$/, "$1 · not running · in Dock"], [/^(.+) · 运行中 (.+) · 在 Dock$/, "$1 · running $2 · in Dock"], [/^(.+) · 未运行$/, "$1 · not running"],
@@ -440,7 +496,11 @@
     [/^读了 (\d+) 条$/, "read $1"], [/^(\d+) 年 (\d+) 月 (\d+) 日 星期(.)$/, function (m, y, mo, d, w) { return ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][WZ.indexOf(w)] + ", " + ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][mo - 1] + " " + d + ", " + y; }],
     [/^(早版|午版|晚版) (\d+:\d+)$/, function (m, n, t) { return ({ "早版": "Morning", "午版": "Noon", "晚版": "Evening" })[n] + " " + t; }],
     [/^· 下一期 (.+)$/, "· next $1"], [/^今天 ¥(.+) \/ ¥(.+)$/, "spent today ¥$1 / ¥$2"],
-    [/^DeepSeek (.+) 编排 · 本期约 ¥(.+) · 来源 (\d+) 个$/, "Edited by DeepSeek at $1 · this issue ≈ ¥$2 · $3 sources"], [/^(\d+) 个来源$/, "$1 sources"],
+    [/^DeepSeek (.+) 编排 · 本期约 ¥(.+) · 来源 (\d+) 个$/, "Edited by DeepSeek at $1 · this issue ≈ ¥$2 · $3 sources"],
+    [/^DeepSeek (.+) 编排 · 本期约 ¥(.+) · 来源 (\d+) 个 · 本机初筛：(.+)$/, function (m, a, b, c, d) {
+      return "Edited by DeepSeek at " + a + " · this issue ≈ ¥" + b + " · " + c + " sources · local filter: " +
+        d.split("、").map(function (x) { return x.replace(/^挡掉 (\d+)$/, "$1 blocked").replace(/^合并重复 (\d+)$/, "$1 duplicates merged").replace(/^跳过旧闻 (\d+)$/, "$1 repeats skipped"); }).join(", "); }],
+    [/^关注 · (.+)$/, "Watching · $1"], [/^(\d+) 个来源$/, "$1 sources"], [/^(.+) · (\d+) 个来源$/, "$1 · $2 sources"],
     [/^(.+) 详情$/, function (m, a) { return tr(a) + " details"; }], [/^(.+) 准确数值$/, function (m, a) { return "Exact " + tr(a); }],
     [/^移除 (.+)$/, function (m, a) { return "Remove " + tr(a); }], [/^显示 (.+)$/, function (m, a) { return "Show " + tr(a); }],
     [/^现在没有在跑的会话 ·$/, "No sessions running ·"], [/^内存用了 (\d+%)$/, "Memory $1 used"], [/^CPU 用了 (\d+%)$/, "CPU $1 used"],
@@ -481,7 +541,7 @@
   }
   var miss = {}, ctxEl = null;
   // 同一个中文词在不同位置意思不同：[选择器, 在这个选择器里时用的译法]
-  var CTX = { "更新": [".seg, [role=tablist]", "Updates"], "Mac 实时状态": ["html.ns-s main#grid *", "Mac Status"] };
+  var CTX = { "更新": [".seg, [role=tablist]", "Updates"], "Mac 实时状态": ["html.ns-s main#grid *", "Mac Status"], "今天": [".fu-c", "Today"] };
   api.t = tr; api.missing = function () { return Object.keys(miss); };
   api.add = function (d, a) { var k; for (k in d || {}) D[k] = d[k]; for (k in a || {}) A[k] = a[k]; };
   api.rule = function (re, rep) { R.unshift([re, rep]); };

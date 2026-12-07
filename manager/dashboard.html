@@ -85,9 +85,30 @@ header {
 .clock { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .clock b { font-size: 30px; font-weight: 650; letter-spacing: -.5px; min-width: 3.1em; }
 .clock span { color: var(--text2); font-size: 14px; white-space: nowrap; }
-/* 窗口窄的时候顶栏放不下：先收起日期，再收紧页签和时钟（不能让页签压到时钟上） */
-@media (max-width: 960px) { .clock span { display: none; } }
-@media (max-width: 860px) { html .clock b { font-size: 24px; min-width: 0; } html header .seg.tabs button { padding: 0 12px; } html header { gap: 8px; } }
+/* 顶栏放不下时一级一级让位（JS fitHeader 实测宽度决定等级，不按窗口宽度猜——页签变多、英文更长、红黄绿按钮占位、
+   整理卡片时多出的按钮都会变）。等级是累加的：header 上同时挂 f1…fN。
+   f1 收紧页签和间距 → f2 收起日期 → f3 时钟变小 → f4 Vesper 只留光球 → f5 页签再紧 → f6 状态胶囊只留圆点
+   → f7 收起时钟（菜单栏本来就有时间）→ f8 实在太窄：顶栏可以横着滑，也绝不叠在一起。
+   顶栏里的东西一律不许被压扁（压扁了文字就会穿出去叠到别人身上）。 */
+header > * { flex-shrink: 0; }
+header > .spacer { flex: 1 1 0; min-width: 12px; }
+html header.f1 { gap: 8px; }
+html header.f1 .seg.tabs button { padding: 0 14px; }
+html header.f1 .tab-dot { top: 5px; right: 4px; }   /* 页签收紧后红点跟着往角上挪，别碰到「灵感库」的字 */
+html header.f2 .clock span { display: none; }
+html header.f3 .clock b { font-size: 24px; min-width: 0; }
+html header.f4 .ask-pill > span:not(.orb), html header.f4 .ask-pill > kbd { display: none; }
+html header.f4 .ask-pill { padding: 0 12px; gap: 0; }
+html header.f4 .ask-pill .orb { margin-left: 0; }
+html header.f5 .seg.tabs button { padding: 0 10px; font-size: 14px; }
+html header.f5 .tab-dot { top: 4px; right: 2px; }
+html header.f6 #overall > span:not(.dot) { display: none; }
+html header.f6 #overall { padding: 0 15px; }
+html header.f7 .clock { display: none; }
+html header.f7 .seg.tabs button { padding: 0 9px; font-size: 13.5px; }
+html header.f7 .tab-dot { right: 1px; }
+html header.f8 { overflow-x: auto; scrollbar-width: none; }
+html header.f8::-webkit-scrollbar { display: none; }
 .spacer { flex: 1; }
 .pill {
   display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 18px;
@@ -240,10 +261,17 @@ html.os-win .card-b::-webkit-scrollbar { width: 6px; } html.os-win .card-b::-web
 .kv { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--text2); flex: none; }
 .kv b { color: var(--text); font-weight: 600; }
 
-/* 页签：监控台 / 管家 / 资讯（管家页、资讯页直接嵌在同一个窗口里） */
+/* 页签：监控台 / 管家 / 资讯 / 灵感库（管家页、资讯页、灵感库直接嵌在同一个窗口里） */
 .tabs { width: auto; flex: none; }
-#butlerFrame, #newsFrame { display: block; border: 0; width: calc(100% - 32px); margin: 4px 16px 16px; height: calc(var(--vh, 100vh) - 64px - 20px - env(safe-area-inset-top)); border-radius: var(--r); background: var(--card); box-shadow: var(--shadow); }
-#butlerFrame[hidden], #newsFrame[hidden] { display: none; }
+/* 灵感库有「今日新收录」等他决定时，页签右上角一个小点 */
+.seg.tabs button { position: relative; }
+.tab-dot { position: absolute; top: 5px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--err); box-shadow: 0 0 0 2px var(--bg); pointer-events: none; }
+.tab-dot[hidden] { display: none; }
+/* 刘海模式没有页签：灵感库从右上角这个按钮打开（弹层里是同一个页面） */
+.sheet-b iframe.inspo-sheet { display: block; width: 100%; height: min(70vh, 640px); border: 0; border-radius: 14px; background: transparent; }
+html.notch .sheet-b iframe.inspo-sheet { height: calc(var(--nph, 480px) - 120px); }
+#butlerFrame, #newsFrame, #inspoFrame { display: block; border: 0; width: calc(100% - 32px); margin: 4px 16px 16px; height: calc(var(--vh, 100vh) - 64px - 20px - env(safe-area-inset-top)); border-radius: var(--r); background: var(--card); box-shadow: var(--shadow); }
+#butlerFrame[hidden], #newsFrame[hidden], #inspoFrame[hidden] { display: none; }
 body.on-butler main { display: none; }
 /* 管家页不显示状态胶囊，但占位保留，切换时顶栏按钮不跳 */
 body.on-butler #overall { visibility: hidden; pointer-events: none; }
@@ -366,7 +394,7 @@ body.on-butler #overall { visibility: hidden; pointer-events: none; }
               radial-gradient(26% 32% at 66% 12%, var(--blob3), transparent 70%);
   animation: drift 40s ease-in-out infinite alternate; }
 @keyframes drift { to { transform: translate(5%, -4%) rotate(10deg) scale(1.06); } }
-.card, .pill, .icon-btn, .seg, .sheet, .banner, .toast, #butlerFrame, #newsFrame {
+.card, .pill, .icon-btn, .seg, .sheet, .banner, .toast, #butlerFrame, #newsFrame, #inspoFrame {
   background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(1.7); backdrop-filter: blur(24px) saturate(1.7);
   box-shadow: inset 0 1px 0 var(--edge-hi), inset 0 0 0 1px var(--edge), var(--glass-shadow);
 }
@@ -406,7 +434,7 @@ html[data-theme="light"]:not(.skin-soft) .seg:not(.has-thumb) button[aria-presse
 /* 切页 */
 .page-in { animation: pageIn .45s var(--ease-out) both; }
 @keyframes pageIn { from { opacity: 0; filter: blur(8px); transform: scale(.99); } }
-#butlerFrame, #newsFrame { background: transparent; }
+#butlerFrame, #newsFrame, #inspoFrame { background: transparent; }
 
 /* AI 思考 / 语音：全屏流动边缘光。在卡片和顶栏之上、弹层和提示条之下 */
 .edge-glow { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 35; }
@@ -612,7 +640,6 @@ body.chat-open .sheet { left: calc((100% - 424px) / 2); width: min(680px, calc(1
 @media (max-width: 720px) {
   .chat { top: auto; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); width: auto; height: 78vh; transform: translateY(105%); }
   body.chat-open .sheet { left: 50%; width: min(680px, 100%); }
-  .ask-pill > span:not(.orb), .ask-pill > kbd { display: none; } .ask-pill { padding: 0 12px; } .ask-pill .orb { margin-left: 0; }
 }
 
 /* Deck 窗口：红黄绿按钮直接浮在顶栏左边（透明标题栏 + 内容铺到标题栏下面），顶栏空白处可以拖动窗口 */
@@ -859,7 +886,7 @@ html.skin-soft header .pill, html.skin-soft header .icon-btn, html.skin-soft hea
 html.skin-soft header .icon-btn, html.skin-soft .sheet-h .icon-btn { color: var(--text2); }
 html.skin-soft header .icon-btn:focus-visible, html.skin-soft header .pill:focus-visible, html.skin-soft header .ask-pill:focus-visible, html.skin-soft .sheet-h .icon-btn:focus-visible, html.skin-soft .btn:focus-visible { outline: none; box-shadow: var(--nm-up-xs), 0 0 0 3px var(--accent); }
 /* 管家页里的卡片自己就是凸起的，外框不再凸一层 */
-html.skin-soft #butlerFrame, html.skin-soft #newsFrame { background: transparent; box-shadow: none; }
+html.skin-soft #butlerFrame, html.skin-soft #newsFrame, html.skin-soft #inspoFrame { background: transparent; box-shadow: none; }
 html.skin-soft .banner, html.skin-soft .toast, html.skin-soft #whyPop { box-shadow: 0 18px 40px -14px var(--nm-lo), var(--nm-up-s), var(--nm-rim); color: var(--text); }
 html.skin-soft .toast .btn { background: var(--nm-face); color: var(--text); box-shadow: var(--nm-up-xs); }
 html.skin-soft .sheet { background: var(--nm-bg); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 -14px 40px -10px var(--nm-lo), inset 0 1px 0 var(--nm-hi); }
@@ -943,6 +970,35 @@ html.skin-soft .kc-ic { background: var(--nm-bg); box-shadow: inset 3px 3px 6px 
 .kc-row .t { line-height: 1.35; }
 .kc-row .t small { font-size: 12px; }
 .btn.kc-go { min-width: 132px; }
+/* 磁盘面板 / 主页上的 NTFS 标记（12-03） */
+.dk-nt { flex: none; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 8px; margin-left: 6px; color: var(--warn); background: color-mix(in srgb, var(--warn) 15%, transparent); }
+.dk-nt.rw { color: var(--ok); background: color-mix(in srgb, var(--ok) 15%, transparent); }
+.dk-ntfs { display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin: 0 0 12px; border-radius: 14px; background: var(--glass-hi); box-shadow: inset 0 0 0 1px var(--edge); }
+html.skin-soft .dk-ntfs { background: var(--nm-bg); box-shadow: inset 3px 3px 7px var(--nm-lo), inset -3px -3px 7px var(--nm-hi); }
+.dk-nti { width: 22px; height: 22px; flex: none; color: var(--text2); }
+.dk-ntt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dk-ntt b { font-size: 14px; font-weight: 620; }
+.dk-ntt small { font-size: 12px; color: var(--text2); line-height: 1.4; }
+.dk-ntfs > .btn { flex: none; }
+/* 「小工具」页的 NTFS 读写卡（static/deck-tools.js ntView）：每块盘一段，名字 + 容量 + 状态小标签，下面一排按钮 */
+.nt-steps .li { align-items: flex-start; }
+.nt-steps .t { line-height: 1.4; }
+.nt-steps .t small { font-size: 12px; }
+.nt-ok svg { width: 16px; height: 16px; color: var(--ok); }
+.nt-dh { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.nt-di { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none; color: var(--text2); background: var(--track); }
+.nt-di svg { width: 18px; height: 18px; }
+html.skin-soft .nt-di { background: var(--nm-bg); box-shadow: inset 2px 2px 4px var(--nm-lo), inset -2px -2px 4px var(--nm-hi); }
+.nt-dn { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.nt-dn b { font-size: 15px; font-weight: 620; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nt-dn small { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nt-chip { flex: none; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 10px; white-space: nowrap; }
+.nt-chip.nt-rw { color: var(--ok); background: color-mix(in srgb, var(--ok) 15%, transparent); }
+.nt-chip.nt-ro { color: var(--warn); background: color-mix(in srgb, var(--warn) 15%, transparent); }
+.nt-chip.nt-off { color: var(--text2); background: rgba(127,127,127,.14); }
+.nt-act { padding-left: 42px; }
+.nt-doing { font-size: 13px; color: var(--text2); min-height: 32px; display: inline-flex; align-items: center; }
+.kc-card > .nt-disk + .nt-disk { border-top-style: dashed; }
 /* ---- 设置 → 助手（static/deck-assist.js）：改名字、声纹录入、唤醒测试。两套皮肤共用，新拟态的差异在下面 html.skin-soft 里 ---- */
 .as-box { padding: 0; }
 .as-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; min-height: 58px; }
@@ -1030,7 +1086,7 @@ html.skin-xfade body, html.skin-xfade .card, html.skin-xfade header .pill, html.
    顶部和刘海、菜单栏的黑色连成一片，往下过渡到新拟态深色；卡片两种看法（上下滑 / 左右翻页）。
    面板形状和「水帘」展开动画由下面的 SVG + 弹簧算法画（原型：/mnt/project-files/deck-notch）；原生只管窗口、鼠标感应和开关。 */
 html.notch, html.notch body { background: transparent !important; overflow: hidden; height: 100%; }
-html.notch .bgfx, html.notch #butlerFrame, html.notch #newsFrame, html.notch .clock, html.notch #tabs, html.notch .edit-only, html.notch .view-only, html.notch #askBtn { display: none !important; }
+html.notch .bgfx, html.notch #butlerFrame, html.notch #newsFrame, html.notch #inspoFrame, html.notch .clock, html.notch #tabs, html.notch .edit-only, html.notch .view-only, html.notch #askBtn { display: none !important; }
 #nshape { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: visible; }
 #nshape .fill { filter: drop-shadow(0 22px 34px rgba(0,0,0,.5)); }
 #nwrap { position: fixed; top: 0; left: calc(50% - var(--npw) / 2); width: var(--npw); height: var(--nph); z-index: 1; transform: translateZ(0); opacity: 0; pointer-events: none; will-change: opacity, transform; }
@@ -1042,6 +1098,8 @@ html.notch header .pill { height: 24px !important; min-height: 24px !important; 
 html.notch header .pill .dot { width: 7px; height: 7px; }
 html.notch header .icon-btn { width: 26px; height: 26px; min-height: 26px; border-radius: 9px; box-shadow: none; background: transparent; color: var(--text3); }
 html.notch header .icon-btn:hover { color: var(--text); }
+html.notch #inspoBtn { position: relative; }
+html.notch #inspoBtn.has::after { content: ""; position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--err); }
 html.notch header .icon-btn svg { width: 16px; height: 16px; }
 .nlt { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px; box-shadow: var(--nm-in-s); flex: none; }
 .nlt button { width: 26px; height: 20px; display: grid; place-items: center; border-radius: 7px; color: var(--text3); }
@@ -1335,7 +1393,7 @@ summary.pressed { opacity: .65; transition: opacity .1s; }
 <header>
   <div class="clock"><b class="num" id="clock">--:--</b><span id="date"></span></div>
   <div class="spacer"></div>
-  <div class="seg tabs has-thumb" id="tabs" style="display:none"><span class="thumb"></span><button data-act="tab" data-v="dash" aria-pressed="true">监控台</button><button data-act="tab" data-v="butler" aria-pressed="false">管家</button><button data-act="tab" data-v="news" aria-pressed="false">资讯</button></div>
+  <div class="seg tabs has-thumb" id="tabs" style="display:none"><span class="thumb"></span><button data-act="tab" data-v="dash" aria-pressed="true">监控台</button><button data-act="tab" data-v="butler" aria-pressed="false">管家</button><button data-act="tab" data-v="news" aria-pressed="false">资讯</button><button data-act="tab" data-v="inspo" aria-pressed="false">灵感库<i class="tab-dot" id="inspoDot" hidden aria-label="有等你决定的新站"></i></button></div>
   <button class="ask-pill" id="askBtn" data-press aria-expanded="false" aria-controls="chat" hidden><span>Vesper</span></button>
   <button class="pill" id="overall" data-press data-act="why" aria-haspopup="dialog" aria-expanded="false"><span class="dot"></span><span>正在连接…</span></button>
   <button class="btn pill-btn edit-only" id="addCard" data-press>添加</button>
@@ -1347,6 +1405,7 @@ summary.pressed { opacity: .65; transition: opacity .1s; }
 <main id="grid"></main>
 <iframe id="butlerFrame" title="Mac 管家" hidden></iframe>
 <iframe id="newsFrame" title="资讯" hidden></iframe>
+<iframe id="inspoFrame" title="灵感库" hidden></iframe>
 
 <div class="banner" id="banner" role="status">
   <p>连不上 Mac 管家<small id="bannerHint">确认 Mac 没睡眠、Mac 管家在运行，iPad 和 Mac 在同一个 Wi-Fi。</small></p>
@@ -1567,7 +1626,8 @@ var P = {
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
   hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10.5V4a1.5 1.5 0 0 1 3 0v6.5M14 10.5V5.5a1.5 1.5 0 0 1 3 0V13M17 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.6-2.8L4 15.2a1.6 1.6 0 0 1 2.5-2L8 15"/>',
-  keyboard: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/>'
+  keyboard: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/>',
+  ntfs: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 14h.01M10.5 14h.01"/><path d="M14.5 10.5l3-3M15.5 7.5h2v2"/>'
 };
 // 官方图标：LobeHub Icons（MIT）与 Simple Icons（CC0）；商标归各公司所有
 var BRAND = {"system": "<svg class=\"__C__\" aria-hidden=\"true\" fill=\"currentColor\" fill-rule=\"evenodd\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M11.932 6.908c.95 0 2.727-1.291 4.595-1.1.782.032 2.976.316 4.388 2.38-.113.069-2.622 1.528-2.593 4.565.034 3.617 3.166 4.828 3.221 4.85-.029.086-.506 1.723-1.658 3.416-1.002 1.463-2.039 2.919-3.675 2.95-1.606.03-2.125-.955-3.96-.955s-2.409.923-3.931.984c-1.581.06-2.78-1.58-3.79-3.037-2.065-2.98-3.64-8.422-1.527-12.087 1.051-1.824 2.93-2.98 4.969-3.009 1.549-.032 3.011 1.043 3.96 1.043zM16.552 0c.153 1.407-.411 2.817-1.251 3.833-.837 1.013-2.214 1.804-3.555 1.7-.185-1.378.495-2.814 1.27-3.712C13.883.805 15.346.05 16.553 0z\"></path></svg>", "claude": "<svg class=\"__C__\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path clip-rule=\"evenodd\" d=\"M20.998 10.949H24v3.102h-3v3.028h-1.487V20H18v-2.921h-1.487V20H15v-2.921H9V20H7.488v-2.921H6V20H4.487v-2.921H3V14.05H0V10.95h3V5h17.998v5.949zM6 10.949h1.488V8.102H6v2.847zm10.51 0H18V8.102h-1.49v2.847z\" fill=\"#D97757\" fill-rule=\"evenodd\"></path></svg>", "codex": "<svg class=\"__C__\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M19.503 0H4.496A4.496 4.496 0 000 4.496v15.007A4.496 4.496 0 004.496 24h15.007A4.496 4.496 0 0024 19.503V4.496A4.496 4.496 0 0019.503 0z\" fill=\"#fff\"></path><path d=\"M9.064 3.344a4.578 4.578 0 012.285-.312c1 .115 1.891.54 2.673 1.275.01.01.024.017.037.021a.09.09 0 00.043 0 4.55 4.55 0 013.046.275l.047.022.116.057a4.581 4.581 0 012.188 2.399c.209.51.313 1.041.315 1.595a4.24 4.24 0 01-.134 1.223.123.123 0 00.03.115c.594.607.988 1.33 1.183 2.17.289 1.425-.007 2.71-.887 3.854l-.136.166a4.548 4.548 0 01-2.201 1.388.123.123 0 00-.081.076c-.191.551-.383 1.023-.74 1.494-.9 1.187-2.222 1.846-3.711 1.838-1.187-.006-2.239-.44-3.157-1.302a.107.107 0 00-.105-.024c-.388.125-.78.143-1.204.138a4.441 4.441 0 01-1.945-.466 4.544 4.544 0 01-1.61-1.335c-.152-.202-.303-.392-.414-.617a5.81 5.81 0 01-.37-.961 4.582 4.582 0 01-.014-2.298.124.124 0 00.006-.056.085.085 0 00-.027-.048 4.467 4.467 0 01-1.034-1.651 3.896 3.896 0 01-.251-1.192 5.189 5.189 0 01.141-1.6c.337-1.112.982-1.985 1.933-2.618.212-.141.413-.251.601-.33.215-.089.43-.164.646-.227a.098.098 0 00.065-.066 4.51 4.51 0 01.829-1.615 4.535 4.535 0 011.837-1.388zm3.482 10.565a.637.637 0 000 1.272h3.636a.637.637 0 100-1.272h-3.636zM8.462 9.23a.637.637 0 00-1.106.631l1.272 2.224-1.266 2.136a.636.636 0 101.095.649l1.454-2.455a.636.636 0 00.005-.64L8.462 9.23z\" fill=\"url(#lobe-icons-codex-_R_0_)\"></path><defs><linearGradient gradientUnits=\"userSpaceOnUse\" id=\"lobe-icons-codex-_R_0_\" x1=\"12\" x2=\"12\" y1=\"3\" y2=\"21\"><stop stop-color=\"#B1A7FF\"></stop><stop offset=\".5\" stop-color=\"#7A9DFF\"></stop><stop offset=\"1\" stop-color=\"#3941FF\"></stop></linearGradient></defs></svg>", "github": "<svg class=\"__C__\" aria-hidden=\"true\" fill=\"currentColor\" fill-rule=\"evenodd\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M12 0c6.63 0 12 5.276 12 11.79-.001 5.067-3.29 9.567-8.175 11.187-.6.118-.825-.25-.825-.56 0-.398.015-1.665.015-3.242 0-1.105-.375-1.813-.81-2.181 2.67-.295 5.475-1.297 5.475-5.822 0-1.297-.465-2.344-1.23-3.169.12-.295.54-1.503-.12-3.125 0 0-1.005-.324-3.3 1.209a11.32 11.32 0 00-3-.398c-1.02 0-2.04.133-3 .398-2.295-1.518-3.3-1.209-3.3-1.209-.66 1.622-.24 2.83-.12 3.125-.765.825-1.23 1.887-1.23 3.169 0 4.51 2.79 5.527 5.46 5.822-.345.294-.66.81-.765 1.577-.69.31-2.415.81-3.495-.973-.225-.354-.9-1.223-1.845-1.209-1.005.015-.405.56.015.781.51.28 1.095 1.327 1.23 1.666.24.663 1.02 1.93 4.035 1.385 0 .988.015 1.916.015 2.196 0 .31-.225.664-.825.56C3.303 21.374-.003 16.867 0 11.791 0 5.276 5.37 0 12 0z\"></path></svg>", "deepseek": "<svg class=\"__C__\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588zM11.581 18c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696 4.696 0 011.529-.039c2.132.312 3.946 1.265 5.468 2.774.868.86 1.525 1.887 2.202 2.891.72 1.066 1.494 2.082 2.48 2.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614zm1-6.44a.306.306 0 01.415-.287.302.302 0 01.2.288.306.306 0 01-.31.307.303.303 0 01-.304-.308zm3.11 1.596c-.2.081-.399.151-.59.16a1.245 1.245 0 01-.798-.254c-.274-.23-.47-.358-.552-.758a1.73 1.73 0 01.016-.588c.07-.327-.008-.537-.239-.727-.187-.156-.426-.199-.688-.199a.559.559 0 01-.254-.078c-.11-.054-.2-.19-.114-.358.028-.054.16-.186.192-.21.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.391.451.462.576.685.914.176.265.336.537.445.848.067.195-.019.354-.25.452z\" fill=\"#4D6BFE\"></path></svg>", "makerworld": "<svg fill=\"currentColor\" class=\"__C__\" aria-hidden=\"true\" role=\"img\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M12.662 24V8.959l8.535 3.369V24zm-9.859-.003v-7.521l8.534-3.371-.001 10.892zM2.803 0h8.533l.001 11.672-8.534 3.369zm9.859 0h8.535v10.892l-8.535-3.371z\"/></svg>"};
@@ -1669,7 +1729,9 @@ R.system = function (d) {
   if (bad) diskRows.push(sysRow);
   // 外置硬盘（选方案 A）：插上就在磁盘这栏多一行，名字 + 还剩多少 + 一根小条；拔掉就没了
   (disk.ext || []).slice(0, 3).forEach(function (x) {
-    diskRows.push('<div class="li"><span class="dot ext"></span><span class="t one">外置 ' + esc(x.name) + '</span><span class="r num">剩 ' + esc(gb(x.free_gb)) + " GB</span>" + dkMini(x.pct, true) + "</div>");
+    // NTFS 盘（12-03）：macOS 自带驱动只能读，名字后面标「只读」；在工具箱「小工具」里开了写入的标「可写」
+    var nt = x.ntfs ? '<span class="dk-nt ' + x.ntfs + '">' + (x.ntfs === "rw" ? "可写" : "只读") + "</span>" : "";
+    diskRows.push('<div class="li"><span class="dot ext"></span><span class="t one">外置 ' + esc(x.name) + "</span>" + nt + '<span class="r num">剩 ' + esc(gb(x.free_gb)) + " GB</span>" + dkMini(x.pct, true) + "</div>");
   });
   // 接了外置盘多一行：曲线压矮、行距收紧，卡片默认高度里放得下（11-07 实机上看到第二行被卡片底边切掉）
   var tight = diskRows.length > 1;
@@ -2354,6 +2416,9 @@ function render() {
   var lv = counts.error ? "error" : counts.warn ? "warn" : "ok";
   var txt = counts.error + counts.warn ? (counts.error + counts.warn) + " 项需要注意" : "一切正常";
   ov.innerHTML = '<span class="dot ' + lv + '"></span><span>' + txt + "</span>";
+  var ip = snap.inspo && snap.inspo.pending, idot = $("inspoDot"), ibtn = $("inspoBtn");
+  if (idot) idot.hidden = !ip;
+  if (ibtn) ibtn.classList.toggle("has", !!ip);
   if (whyPop.open) renderWhy();
   if (openKey && openKey.indexOf("__") !== 0) renderDetail(openKey);
 }
@@ -2417,12 +2482,24 @@ function openSheet(key) {
   $("sheet").classList.toggle("fixed-h", key === "__tools" || key === "__disk");  // 磁盘面板内容加载时高度不跳
   $("sheet").classList.toggle("gh-wide", key === "github");
   if (key === "github") GV.push = false;
-  if (key === "__settings") renderSettings(); else if (key === "__add") renderAdd(); else if (key === "__memory") renderMemory(); else if (key === "__proc") renderProc(); else if (key === "__disk") renderDisk(); else if (key === "__tools") DeckTools.render(); else if (key === "__assist" && window.DeckAssist) DeckAssist.render(); else renderDetail(key);
+  if (key === "__inspo") renderInspoSheet(); else if (key === "__settings") renderSettings(); else if (key === "__add") renderAdd(); else if (key === "__memory") renderMemory(); else if (key === "__proc") renderProc(); else if (key === "__disk") renderDisk(); else if (key === "__tools") DeckTools.render(); else if (key === "__assist" && window.DeckAssist) DeckAssist.render(); else renderDetail(key);
   if (!$("sheet").classList.contains("show")) sfx("open");
   $("scrim").classList.add("show"); $("sheet").classList.add("show");
   setTimeout(function () { var sh = $("sheet"); sh.setAttribute("tabindex", "-1"); sh.focus({ preventScroll: true }); }, 50);
 }
+// 灵感库弹层（刘海模式用；扩展屏也能从这里打开）：里面就是同一个 /inspo 页面
+function renderInspoSheet() {
+  $("sheetTitle").textContent = "灵感库";
+  $("sheetAction").innerHTML = "";
+  var b = $("sheetBody"), f = b.querySelector("iframe.inspo-sheet");
+  if (!f) {
+    b.innerHTML = '<iframe class="inspo-sheet" title="灵感库" src="/inspo?sheet=1"></iframe>'; b.__html = null;
+    f = b.querySelector("iframe.inspo-sheet"); f.addEventListener("load", syncFrame);
+  } else { var w = inspoSheetWin(); if (w) w.active(true); }
+}
+function inspoSheetWin() { try { var f = document.querySelector("#sheetBody iframe.inspo-sheet"), w = f && f.contentWindow; return w && w.DeckInspo ? w.DeckInspo : null; } catch (e) { return null; } }
 function closeSheet() {
+  if (openKey === "__inspo") { var w = inspoSheetWin(); if (w) w.active(false); }
   if (openKey === "__proc") procStop();
   if (openKey === "__assist" && window.DeckAssist) DeckAssist.leave();
   if (openKey === "__disk") diskStop();
@@ -2602,6 +2679,7 @@ document.addEventListener("click", function (e) {
     }
     if (act === "dktab") { dk.tab = t.getAttribute("data-v"); renderDisk(); diskLoad(false); return; }
     if (act === "dkvol") { dk.vol = t.getAttribute("data-v"); renderDisk(); diskLoad(true); return; }
+    if (act === "dkntfs") { if (window.DeckTools) { diskStop(); DeckTools.show("clean"); } return; }
     if (act === "dkwin") { dk.win = t.getAttribute("data-v"); renderDisk(); diskFetch("grow"); return; }
     if (act === "dksort") { dk.sort = t.getAttribute("data-v"); renderDisk(); return; }
     if (act === "dkwwin") { dk.wwin = t.getAttribute("data-v"); renderDisk(); diskFetch("writers"); return; }
@@ -3008,9 +3086,37 @@ function placeThumb(seg) {
   th.style.width = on.offsetWidth + "px"; th.style.transform = "translateX(" + on.offsetLeft + "px)";
 }
 window.addEventListener("resize", function () { placeThumb($("tabs")); });
+// 顶栏放不下就一级一级让位（见 CSS「data-fit」）：每次从最宽松试起，量到不挤为止。
+// 触发：窗口变宽窄、红黄绿按钮出现、时钟/日期/状态文字变了、换语言、Vesper 按钮出现、字体加载完。
+function fitHeader() {
+  var h = document.querySelector("header"); if (!h || NOTCH) return;
+  var sp = h.querySelector(".spacer"), was = h.getAttribute("data-fit") || "0", MAX = 8;
+  // 不看 scrollWidth：flex 溢出时 Chrome 不把右内边距算进去，按钮已经顶到窗口边了它还说放得下
+  function fits() {
+    var end = h.getBoundingClientRect().right - (parseFloat(getComputedStyle(h).paddingRight) || 0), kids = h.children, last = 0;
+    for (var i = 0; i < kids.length; i++) if (kids[i].offsetWidth) last = Math.max(last, kids[i].getBoundingClientRect().right);
+    return last <= end + 0.5 && (!sp || sp.getBoundingClientRect().width >= 11.5);
+  }
+  for (var lv = 0; lv <= MAX; lv++) {
+    for (var k = 1; k <= MAX; k++) h.classList.toggle("f" + k, k <= lv);
+    if (lv === MAX || fits()) break;
+  }
+  h.setAttribute("data-fit", lv);
+  if (String(lv) !== was) placeThumb($("tabs"));
+}
+(function () {
+  var h = document.querySelector("header"), q = 0;
+  function soon() { if (!q) q = requestAnimationFrame(function () { q = 0; fitHeader(); }); }
+  if (window.ResizeObserver) new ResizeObserver(soon).observe(h); else window.addEventListener("resize", soon);
+  if (window.MutationObserver) new MutationObserver(soon).observe(h, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden", "style"] });
+  new MutationObserver(soon).observe(document.documentElement, { attributes: true, attributeFilter: ["class", "lang"] });
+  new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ["class"] });   // 整理卡片时多出「添加」「完成」
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(soon);
+  soon();
+})();
 // 管家页跟着监控台的深浅色、减少动画走
 function syncFrame(ev) {
-  var f = ev && ev.target && ev.target.id === "newsFrame" ? $("newsFrame") : (tab === "news" ? $("newsFrame") : $("butlerFrame")), d;
+  var f = ev && ev.target && ev.target.tagName === "IFRAME" ? ev.target : (tab === "news" ? $("newsFrame") : tab === "inspo" ? $("inspoFrame") : $("butlerFrame")), d;
   try { d = f.contentDocument; } catch (e) { return; }
   if (!d || !d.documentElement) return;
   var r = document.documentElement, t = r.getAttribute("data-theme");
@@ -3021,18 +3127,25 @@ function syncFrame(ev) {
 }
 $("butlerFrame").addEventListener("load", syncFrame);
 $("newsFrame").addEventListener("load", syncFrame);
+$("inspoFrame").addEventListener("load", syncFrame);
+function inspoWin() { try { var w = $("inspoFrame").contentWindow; return w && w.DeckInspo ? w.DeckInspo : null; } catch (e) { return null; } }
 function showTab(v) {
   if (v === "butler" && !BOOT.local) return;
-  if (v !== "butler" && v !== "news") v = "dash";
+  if (v !== "butler" && v !== "news" && v !== "inspo") v = "dash";
+  if (NOTCH && v === "inspo") { openSheet("__inspo"); return; }   // 刘海模式没有页签：灵感库开在弹层里
   tab = v;
-  var f = $("butlerFrame"), nf = $("newsFrame");
+  var f = $("butlerFrame"), nf = $("newsFrame"), xf = $("inspoFrame");
   if (v === "butler" && !f.getAttribute("src")) f.setAttribute("src", "/?embed=1");
   if (v === "news" && !nf.getAttribute("src")) nf.setAttribute("src", "/news");
+  if (v === "inspo" && !xf.getAttribute("src")) xf.setAttribute("src", "/inspo");
   f.hidden = v !== "butler";
   nf.hidden = v !== "news";
-  // 资讯页只在看得见的时候拉行情
+  xf.hidden = v !== "inspo";
+  // 资讯页只在看得见的时候拉行情；灵感库只在看得见的时候刷新
   try { if (nf.contentWindow && nf.contentWindow.DeckNews) nf.contentWindow.DeckNews.active(v === "news"); } catch (e) {}
+  var iw = inspoWin(); if (iw) iw.active(v === "inspo");
   if (v === "news") f = nf;
+  if (v === "inspo") f = xf;
   document.body.classList.toggle("on-butler", v !== "dash");
   var bs = $("tabs").querySelectorAll("button");
   for (var i = 0; i < bs.length; i++) bs[i].setAttribute("aria-pressed", String(bs[i].getAttribute("data-v") === v));
@@ -3047,7 +3160,7 @@ function showTab(v) {
 if (!BOOT.local) { var _bb = $("tabs").querySelector('[data-v="butler"]'); if (_bb) _bb.remove(); }
 $("tabs").style.display = ""; placeThumb($("tabs"));
 // 原生应用菜单「打开 Mac 管家」会带 #butler 进来
-function hashTab() { if (location.hash === "#butler") showTab("butler"); else if (location.hash === "#news") showTab("news"); else if (location.hash === "#dash") showTab("dash"); }
+function hashTab() { if (location.hash === "#butler") showTab("butler"); else if (location.hash === "#news") showTab("news"); else if (location.hash === "#inspo") showTab("inspo"); else if (location.hash === "#dash") showTab("dash"); }
 window.addEventListener("hashchange", hashTab);
 hashTab();
 
@@ -3194,12 +3307,15 @@ function chipHtml(ev) {
     var a = ev.action, g = ev.args || {};
     if (a === "open_card") text = "打开了「" + (ev.title || g.key) + "」";
     else if (a === "close_card") { text = "关掉了详情"; ic = "close"; }
-    else if (a === "switch_page") { text = "切到了" + (g.page === "butler" ? "管家" : g.page === "news" ? "资讯" : "监控台"); ic = "page"; }
+    else if (a === "switch_page") { text = "切到了" + (g.page === "butler" ? "管家" : g.page === "news" ? "资讯" : g.page === "inspo" ? "灵感库" : "监控台"); ic = "page"; }
+    else if (a === "inspo") { text = ev.title || "灵感库"; ic = "page"; }
     else if (a === "set_theme") { text = { dark: "换成深色", light: "换成浅色", auto: "外观跟随系统" }[g.theme] || "换了外观"; ic = "moon"; }
     else if (a === "refreshed") { text = ev.title ? "刷新了「" + ev.title + "」" : "刷新了全部卡片"; ic = "refresh"; }
     else if (a === "set_voice") { text = g.voice ? "换成了「" + (ev.title || g.voice) + "」" : "语速改成了 " + g.speed; ic = "mic"; }
     else if (a === "open_path") text = "在访达里打开了「" + (ev.title || g.path || "") + "」";
     else if (a === "kbclean") { text = g.state === "locked" ? "锁住了键盘，擦吧" : "键盘已解锁"; ic = "keyboard"; }
+    else if (a === "ntfs") { text = ev.title || "NTFS 读写"; ic = "ntfs"; }
+    else if (a === "news_rules") { text = ev.title || "改了资讯筛选规则"; ic = "page"; }
     else if (a === "news_brief") { text = { play: "播放", resume: "接着播", pause: "暂停了", restart: "从头播", next: "下一句", prev: "上一句" }[g.action] + "「" + (ev.title || "Vesper 日报") + "」"; ic = "page"; }
     else if (a === "deck_setting") { text = g.name === "card" ? (g.value === "show" ? "显示了「" : "隐藏了「") + (ev.title || g.card) + "」" : "设置 · " + (ev.title || ""); ic = "page"; }
     else if (a === "display_mode") { text = "显示方式改成「" + (ev.title || g.mode) + "」"; ic = "page"; }
@@ -3381,6 +3497,7 @@ function setChat(on) {
 function uiCtx() {
   if (PANE) return chat.ctx || { tab: "dash", open: null, cards: [] };
   var sec = null; if (tab === "news") try { sec = $("newsFrame").contentWindow.DeckNews.section(); } catch (e) {}
+  if (tab === "inspo") { var iw = inspoWin(); if (iw) sec = iw.view(); }
   return { tab: tab, section: sec, open: openKey && openKey.indexOf("__") !== 0 ? titleOf(openKey) : null,
     cards: visibleKeys().map(function (k) { var w = webOf(k); return w ? { key: k, title: w.title, url: w.url } : { key: k, title: titleOf(k) }; }) };
 }
@@ -3389,11 +3506,13 @@ function runUi(ev) {
   var a = ev.action, g = ev.args || {};
   if (a === "open_card") { if (tab !== "dash") showTab("dash"); if (editing) setEditing(false); openSheet(g.key); if (!GLASS) setTimeout(function () { $("chatText").focus(); }, 80); }
   else if (a === "close_card") { if (openKey) closeSheet(); }
-  else if (a === "switch_page") { showTab(g.page === "butler" || g.page === "news" ? g.page : "dash"); if (g.page === "news" && g.section) setTimeout(function () { try { $("newsFrame").contentWindow.DeckNews.go(g.section); } catch (e) {} }, 400); }
+  else if (a === "inspo") { var iw = inspoWin(); if (iw) iw.show(null, g.id); var si = inspoSheetWin(); if (si) si.show(null, g.id); setTimeout(poll, 800); }
+  else if (a === "switch_page") { showTab(g.page === "butler" || g.page === "news" || g.page === "inspo" ? g.page : "dash"); if (g.page === "news" && g.section) setTimeout(function () { try { $("newsFrame").contentWindow.DeckNews.go(g.section); } catch (e) {} }, 400); }
   else if (a === "set_theme") { layout.theme = g.theme; saveLayout(); applyTheme(); if (openKey === "__settings") renderSettings(); }
   else if (a === "refreshed") setTimeout(poll, 1500);
   else if (a === "set_voice" && openKey === "__settings") loadVoices();
   else if (a === "news_brief") newsBrief(g.action);
+  else if (a === "ntfs" && window.DeckTools) { if (tab !== "dash") showTab("dash"); DeckTools.show("clean"); }
   else if (a === "deck_setting") deckSetting(g);
   else if (a === "display_mode") { if (/^(auto|ext|notch)$/.test(g.mode) && WKH.deckMode) { DM.mode = g.mode; dmSend({ t: "set", v: g.mode }); if (openKey === "__settings") renderSettings(); } }
 }
@@ -3719,6 +3838,12 @@ function renderDisk() {
     "<div><b class=\"num " + (drop > 1073741824 ? "warn-t" : "") + '">' + (drop == null ? "–" : (drop >= 0 ? "−" : "+") + fmtSize(Math.abs(drop))) + "</b><span>" +
     (drop == null ? "量满一天后显示" : (ov.day_span && ov.day_span < 20 * 3600 ? Math.round(ov.day_span / 3600) + " 小时里" : "这一天") + (drop >= 0 ? "少了" : "多出来")) + "</span></div>" +
     "<div><b>" + (top ? esc(top.app) : "–") + "</b><span>" + (top ? "涨得最快 +" + fmtSize(top.delta) : "还没看出谁在涨") + "</span></div></div>";
+  if (cur && cur.ntfs && !WIN) {  // NTFS 外置盘（12-03）：说清楚现在能不能写，一键去「工具箱 → 小工具」开启写入 / 推出
+    var rw = cur.ntfs.state === "rw";
+    html += '<div class="dk-ntfs">' + icon("ntfs", "dk-nti") + '<span class="dk-ntt"><b>' + (rw ? "NTFS · 已开启写入" : "NTFS · 只读") + "</b><small>" +
+      (rw ? "拔盘前先在工具箱里点「推出」" : "macOS 自带的驱动只能读，开启写入后才能往里拷东西") + "</small></span>" +
+      '<button class="btn sm' + (rw ? "" : " primary") + '" data-press data-act="dkntfs">' + (rw ? "推出或改回只读" : "开启写入") + "</button></div>";
+  }
   html += '<div class="seg dk-seg">' + [["grow", "谁在变大"], ["new", "最近新增"], ["write", "谁在写硬盘"]].map(function (t) {
     return '<button data-press data-act="dktab" data-v="' + t[0] + '" aria-pressed="' + (dk.tab === t[0]) + '">' + t[1] + "</button>"; }).join("") + "</div>";
   var chips = function (act, cur2, list) { return '<span class="dk-chips">' + list.map(function (c) {
@@ -3785,6 +3910,9 @@ function loadFridayUsage() {
     box.innerHTML = '<div class="gtitle">Vesper 自己的 DeepSeek 用量</div><div class="group" style="padding:12px 14px;display:flex;flex-direction:column;gap:12px">' +
       (bs ? '<div class="hero dual">' + bs + "<small>这把 key 的余额" + bp.owe + "</small></div>" : "") +
       '<div class="fu">' + cell("今天", u.today) + cell("近 7 天", u.week) + cell("近 30 天", u.month) + cell("累计", u.all) + "</div>" +
+      (u.by_src && u.by_src.week && u.by_src.week.length ? '<p class="note">近 7 天花在哪：' + u.by_src.week.map(function (x) {
+        return '<span class="nobr">' + esc(x.label) + (x.cost_cny > 0 && x.cost_cny < 0.01 ? " <¥0.01" : " ¥" + Number(x.cost_cny).toFixed(2)) + " · " + x.calls + " 次</span>"; }).join("　") + "</p>" : "") +
+      (u.local && u.local.commands ? '<p class="note">本机直接做的简单指令 ' + u.local.commands + " 次（没调 DeepSeek）</p>" : "") +
       (u.web ? '<p class="note">联网：搜索 ' + u.web.search + " 次、读网页 " + u.web.fetch + " 次，约 $" + u.web.cost_usd + "（DeepSeek 官方价，成功一次 $0.00075）</p>" : "") +
       bars(u.days.map(function (d) { return d.tokens; })) +
       '<p class="note muted">token 按每次对话 DeepSeek 返回的用量记账；花费按官方价估算（每百万 token：<span class="nobr">缓存命中 ¥' + u.price.hit + '</span>、<span class="nobr">未命中 ¥' + u.price.miss + '</span>、<span class="nobr">输出 ¥' + u.price.out +
@@ -4073,7 +4201,11 @@ window.__deckTest = { openProc: openProc, openDisk: openDisk, itemOf: itemOf,
     '<button type="button" data-nl="pages" title="左右翻页" aria-label="左右翻页">' + I_LR + "</button></span>";
   gl.appendChild($("overall"));
   var gr = document.createElement("div"); gr.className = "ngroup r";
-  gr.appendChild($("refreshAll")); gr.appendChild($("openSettings"));
+  var ib = document.createElement("button"); ib.className = "icon-btn"; ib.id = "inspoBtn"; ib.setAttribute("data-press", ""); ib.setAttribute("data-sfx", "open");
+  ib.setAttribute("aria-label", "灵感库"); ib.title = "灵感库";
+  ib.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>';
+  ib.addEventListener("click", function () { openSheet("__inspo"); });
+  gr.appendChild(ib); gr.appendChild($("refreshAll")); gr.appendChild($("openSettings"));
   hd.insertBefore(gl, hd.firstChild); hd.appendChild(gr);
   // 右边一列：Vesper（和扩展屏同一颗光球）
   var nk = document.createElement("section"); nk.id = "nkira"; nk.setAttribute("aria-label", "Vesper");

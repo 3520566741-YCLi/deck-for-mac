@@ -4,7 +4,7 @@
 
 <h1>Deck</h1>
 
-<p><b>免费开源的 MacBook 电脑管家，现在也有 Windows 版</b><br>一块常亮的控制台 + 一个本地优先的语音助手。铺在外接屏、旧 iPad 上，或者从刘海里流下来。</p>
+<p><b>免费开源的 MacBook 电脑管家，现在也有 Windows 版和手机版 Tidings</b><br>一块常亮的控制台 + 一个本地优先的语音助手。铺在外接屏、旧 iPad 上，或者从刘海里流下来；出门在外，Tidings 替你盯着行情快讯。</p>
 
 <p><b>中文</b> · <a href="README.en.md">English</a></p>
 
@@ -24,13 +24,27 @@
 &nbsp;
 <a href="CHANGELOG.md"><img src="https://img.shields.io/github/release-date/3520566741-YCLi/deck-for-mac?style=for-the-badge&label=%E6%9B%B4%E6%96%B0%E4%BA%8E&color=7259e0" alt="最近更新" height="40"></a>
 
-<p><a href="#它能做什么">功能</a> · <a href="#三种放法">三种放法</a> · <a href="#windows-版">Windows 版</a> · <a href="#画廊">画廊</a> · <a href="#下载和安装">下载和安装</a> · <a href="#最近更新">最近更新</a> · <a href="#常见问题">常见问题</a> · <a href="#参与贡献">参与贡献</a> · <a href="#-版本历史--releases">版本历史</a></p>
+<p><a href="#deck-家族">Deck 家族</a> · <a href="#它能做什么">功能</a> · <a href="#三种放法">三种放法</a> · <a href="#windows-版">Windows 版</a> · <a href="#画廊">画廊</a> · <a href="#下载和安装">下载和安装</a> · <a href="#最近更新">最近更新</a> · <a href="#常见问题">常见问题</a> · <a href="#参与贡献">参与贡献</a> · <a href="#-版本历史--releases">版本历史</a></p>
 
 </div>
 
 > [!NOTE]
 > Deck 不是一键安装包。它由 Python 服务、网页、Swift 小应用和本地语音模型组成，**推荐把仓库交给你自己的 AI 编程助手，照着 [AI_SETUP.md](AI_SETUP.md) 装**，它会先问你要哪些功能。
 > **Windows 版有安装包**，双击就能装，见 [docs/windows.md](docs/windows.md)。
+
+## Deck 家族
+
+<table>
+<tr>
+<td width="33%" align="center"><img src="docs/images/icon.png" width="72" alt="Deck"><br><b>Deck（Mac）</b><br><sub>控制台 + 语音助手 Vesper<br>外接屏、旧 iPad、刘海三种放法</sub></td>
+<td width="33%" align="center"><img src="docs/images/icon.png" width="72" alt="Deck for Windows"><br><b>Deck（Windows）</b><br><sub>同一套网页和后台，带安装包<br><a href="docs/windows.md">Windows 版说明</a></sub></td>
+<td width="33%" align="center"><img src="docs/images/tidings/icon.png" width="72" alt="Tidings"><br><b>Tidings（手机）</b><br><sub>24 小时股票 / 加密货币快讯，只推重要的<br><a href="tidings/README.md">Tidings 说明</a></sub></td>
+</tr>
+</table>
+
+**同一个助手，同一份记忆**：在手机上对 Vesper 说的事，Mac 上的 Vesper 也知道。Tidings 跑在你自己的 Linux 小主机上（迷你主机、NAS、树莓派都行），Mac 关机也照常推送。三端都在这一个仓库里，一起发版、一份版本历史。
+
+**省钱是设计出来的**：除了大模型，能在本机做的都在本机做（去重、初筛、规则打分、简单指令），大模型调用攒成一批、放进半价时段、每一笔按来源记账，见 [Tidings 的省钱设计](tidings/README.md#省钱设计)。
 
 ## 它能做什么
 
@@ -41,6 +55,8 @@
 | 💽 | **磁盘管家** | 点磁盘圆环：谁在变大、最近新增了什么、谁在狂写硬盘。 |
 | 🎙️ | **语音助手** | 喊名字唤醒，本机识别、本机合成，只有「大脑」用云端大模型。声纹确认是你才听、才能打断。能读卡片和日报、看行情、管进程和应用、改 Deck 设置、联网搜、帮你点屏幕。 |
 | 🗞️ | **资讯页** | 每天三期个人科技日报：前沿科技、开源热榜、AI 巨头动态、艺术 × 代码、自选股资讯（以长桥证券为例）。每天花费封顶 1 元。 |
+| 💡 | **灵感库** | 收藏值得学的网页（不是代码仓库），每天由大模型联网新收录一个「待决定」，只有收藏和删除两个按钮，删了也能放回。 |
+| 📱 | **Tidings（手机）** | 股票和加密货币快讯 24 小时盯着，大模型打分，重要的才用 ntfy 推到手机；每天三期日报；和 Mac 上的助手共用记忆。见 [tidings/](tidings/README.md)。 |
 | 🧹 | **工具箱 + 每日清理** | 卸载连残留、清缓存、找大文件和重复文件、应用更新。**只移到废纸篓，从不直接删除**，可一键放回。「小工具」页里有**键盘清洁**：锁住键盘（可选黑屏）方便擦，多种方式解锁，绝不锁死。 |
 
 ## 三种放法
@@ -150,6 +166,14 @@ git clone https://github.com/3520566741-YCLi/deck-for-mac.git ~/deck-for-mac
 
 ## 最近更新
 
+**v0.5.0**（Deck 家族）
+
+- 📱 **Tidings 加入 Deck 家族**：手机上的 24 小时快讯 App 开源了，代码在 [tidings/](tidings/README.md)，装在你自己的 Linux 小主机上；和 Mac 上的 Vesper 共用一份记忆。
+- 💡 **灵感库**：第四个页签，收藏值得学的网页，每天新收录一个待你决定。
+- 🗞️ **资讯页本机初筛**：编报纸前先在 Mac 上挡掉广告、合并多家报道、不重复上一期，大模型花得更少。
+- 💰 **大模型用量按来源记账**：每一笔调用记清是谁花的，简单指令在本机直接做。
+- 💽 **NTFS 读写（实验性）**：工具箱「小工具」里可以给 NTFS 移动硬盘开写入，默认只读，开写入每次都要输密码。
+
 **v0.4.0**（2026-11-09，只更新 Mac）
 
 - 📊 **Agent 进度**：Claude Code、Codex、DeepSeek Harness 干到哪了，直接嵌在各自卡片里；Agent 自己报百分比，开关前就在跑的任务从日志读出来；点开看每一步。
@@ -191,6 +215,9 @@ git clone https://github.com/3520566741-YCLi/deck-for-mac.git ~/deck-for-mac
 - [x] 键盘清洁：锁键盘擦键盘，多重解锁
 - [x] 英文界面
 - [x] Windows 版（新拟态、安装包、顶部面板、语音、操作电脑）
+- [x] 灵感库、资讯页本机初筛、用量按来源记账
+- [x] Tidings：手机快讯 App，和 Mac 共用助手记忆
+- [ ] Tidings 英文界面；助手改名同步到 Tidings
 - [ ] 更多大模型预设（欢迎 PR）
 - [ ] Windows 安装包代码签名
 
@@ -247,7 +274,10 @@ manager/            管家服务（Python 标准库，:8777）+ 控制台网页
   hands/            DeckHands.app：辅助功能 API 点按
   winport/          Windows 版的系统层（进程、磁盘、回收站、工具箱、操作电脑）
 windows/            Windows 外壳（托盘、顶部面板、语音小助手）、打包和安装包、CI 测试
+  inspo/            灵感库
+  memsync.py        和 Tidings 同步助手记忆
 app/                Deck.app 原生壳（SwiftPM）：扩展屏铺满 / 刘海弹出
+tidings/            Tidings 手机版：后端（Linux 小主机）+ 手机网页 + 安装脚本
 scripts/            Claude 状态栏桥接、界面自查脚本
 docs/               服务清单、语音提速笔记、截图
 ```
@@ -260,6 +290,7 @@ docs/               服务清单、语音提速笔记、截图
 
 - [AI_SETUP.md](AI_SETUP.md)：给 AI 的安装和配置说明
 - [docs/windows.md](docs/windows.md)：Windows 版安装和使用
+- [tidings/README.md](tidings/README.md)：Tidings 手机版安装、省钱设计、安全
 - [docs/services.md](docs/services.md)：外部服务清单、核查方法、长桥证券案例
 - [docs/voice-latency.md](docs/voice-latency.md)：语音助手怎么做到说完 2–3 秒出声
 - [CHANGELOG.md](CHANGELOG.md)：更新记录
@@ -268,7 +299,8 @@ docs/               服务清单、语音提速笔记、截图
 
 | 版本 | 日期 | 这一版改了什么 | 下载 |
 |---|---|---|---|
-| **v0.4.0** `最新` | 2026-11-09 | Agent 进度（自报 + 读日志，助手自动整理）；刘海更顺、额度更准、语音助手不再占着麦克风（只更新 Mac） · [详细](CHANGELOG.md#v040--2026-11-09) | [下载](https://github.com/3520566741-YCLi/deck-for-mac/releases/tag/v0.4.0) |
+| **v0.5.0** `最新` | 2026-12 | Deck 家族：Tidings 手机版开源、共用助手记忆；灵感库；资讯本机初筛；用量按来源记账；NTFS 读写（实验性） · [详细](CHANGELOG.md#v050) | [下载](https://github.com/3520566741-YCLi/deck-for-mac/releases/tag/v0.5.0) |
+| v0.4.0 | 2026-11-09 | Agent 进度（自报 + 读日志，助手自动整理）；刘海更顺、额度更准、语音助手不再占着麦克风（只更新 Mac） · [详细](CHANGELOG.md#v040--2026-11-09) | [下载](https://github.com/3520566741-YCLi/deck-for-mac/releases/tag/v0.4.0) |
 | v0.3.0 | 2026-11-08 | Windows 版（安装包、顶部面板、语音、操作电脑）；英文模式 · [详细](CHANGELOG.md#v030--2026-11-08) | [下载](https://github.com/3520566741-YCLi/deck-for-mac/releases/tag/v0.3.0) |
 | v0.2.1 | 2026-11-08 | 日报里的股价按实时行情核对，写错的句子自动删掉 · [详细](CHANGELOG.md#v021--2026-11-08) | [下载](https://github.com/3520566741-YCLi/deck-for-mac/releases/tag/v0.2.1) |
 | v0.2.0 | 2026-11-08 | 助手能读日报、能操作 Deck 全部功能；按钮反馈和音效；键盘清洁；助手名字和声纹自己设；设置里切换显示方式 · [详细](CHANGELOG.md#v020--2026-11-08) | [下载](https://github.com/3520566741-YCLi/deck-for-mac/releases/tag/v0.2.0) |
@@ -279,7 +311,7 @@ docs/               服务清单、语音提速笔记、截图
 
 ## 致谢
 
-站在这些开源项目的肩膀上：[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)、[Qwen3-ASR / Qwen3-TTS](https://huggingface.co/Qwen)、[mlx-audio](https://github.com/Blaizzy/mlx-audio)、[3D-Speaker](https://github.com/modelscope/3D-Speaker)、[Silero VAD](https://github.com/snakers4/silero-vad)、[GridStack.js](https://github.com/gridstack/gridstack.js)、[React Bits](https://github.com/DavidHDev/react-bits)、[snd-lib](https://github.com/snd-lib/snd-lib)、[Kenney](https://kenney.nl/)、[Lockpaw](https://github.com/sorkila/lockpaw) 和 [keylock](https://github.com/kfv/keylock)（键盘清洁的写法参考）；Windows 版还用了 [pywebview](https://github.com/r0x0r/pywebview)、[psutil](https://github.com/giampaolo/psutil)、[pystray](https://github.com/moses-palmer/pystray)、[comtypes](https://github.com/enthought/comtypes)、[python-sounddevice](https://github.com/spatialaudio/python-sounddevice)、[PyInstaller](https://pyinstaller.org/) 和 [Inno Setup](https://jrsoftware.org/isinfo.php)。完整清单见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+站在这些开源项目的肩膀上：[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)、[Qwen3-ASR / Qwen3-TTS](https://huggingface.co/Qwen)、[mlx-audio](https://github.com/Blaizzy/mlx-audio)、[3D-Speaker](https://github.com/modelscope/3D-Speaker)、[Silero VAD](https://github.com/snakers4/silero-vad)、[GridStack.js](https://github.com/gridstack/gridstack.js)、[React Bits](https://github.com/DavidHDev/react-bits)、[snd-lib](https://github.com/snd-lib/snd-lib)、[Kenney](https://kenney.nl/)、[Lockpaw](https://github.com/sorkila/lockpaw) 和 [keylock](https://github.com/kfv/keylock)（键盘清洁的写法参考）；Windows 版还用了 [pywebview](https://github.com/r0x0r/pywebview)、[psutil](https://github.com/giampaolo/psutil)、[pystray](https://github.com/moses-palmer/pystray)、[comtypes](https://github.com/enthought/comtypes)、[python-sounddevice](https://github.com/spatialaudio/python-sounddevice)、[PyInstaller](https://pyinstaller.org/) 和 [Inno Setup](https://jrsoftware.org/isinfo.php)。Tidings 用了 [Lucide](https://lucide.dev/) 图标、[ntfy](https://ntfy.sh/)、[httpx](https://www.python-httpx.org/)、[pywebpush](https://github.com/web-push-libs/pywebpush) 和 [Pillow](https://python-pillow.org/)。完整清单见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ## 许可
 

@@ -89,7 +89,7 @@ def _disk():
             try:  # 外置硬盘：插上自动出现（主页磁盘那栏多一行，选的方案 A）
                 import diskwatch
                 d["ext"] = [{"name": v["name"], "total_gb": round(v["total"] / 1e9), "free_gb": round(v["free"] / 1e9, 1),
-                             "pct": v["pct"]} for v in diskwatch.volumes() if v["ext"]]
+                             "pct": v["pct"], **({"ntfs": v["ntfs"]["state"]} if v.get("ntfs") else {})} for v in diskwatch.volumes() if v["ext"]]
             except Exception:  # noqa: BLE001
                 d["ext"] = []
             return d
