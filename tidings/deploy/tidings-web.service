@@ -1,0 +1,22 @@
+# Tidings 手机网页后端：只监听 127.0.0.1:8790，用 tailscale serve（或你自己的 HTTPS 反向代理）转成 HTTPS
+[Unit]
+Description=Tidings web (phone PWA backend)
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=%h/deck-for-mac/tidings
+Environment=TIDINGS_HOME=%h/.tidings
+Environment=PYTHONUNBUFFERED=1
+ExecStart=%h/.local/share/tidings/venv/bin/python -m radar web
+Restart=always
+RestartSec=10
+Nice=10
+CPUQuota=50%
+MemoryHigh=200M
+MemoryMax=400M
+TimeoutStopSec=10
+
+[Install]
+WantedBy=default.target

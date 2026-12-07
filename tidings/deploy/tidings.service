@@ -1,0 +1,26 @@
+# Tidings：抓取 + 打分 + 推送 + 定时日报（systemd 用户服务）
+# 代码在 ~/deck-for-mac/tidings，数据和配置在 ~/.tidings（data/radar、runtime/radar、logs/radar）。
+[Unit]
+Description=Tidings (news fetch, scoring, push, daily brief)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=%h/deck-for-mac/tidings
+Environment=TIDINGS_HOME=%h/.tidings
+Environment=PYTHONUNBUFFERED=1
+# 配置在 ~/.tidings/runtime/radar/.env。首次安装是试运行 RADAR_DRY_RUN=1，确认没问题后删掉那一行再重启
+ExecStart=%h/.local/share/tidings/venv/bin/python -m radar run
+Restart=always
+RestartSec=15
+# 不抢别的程序的资源
+Nice=10
+CPUQuota=100%
+MemoryHigh=400M
+MemoryMax=700M
+TimeoutStopSec=20
+
+[Install]
+WantedBy=default.target

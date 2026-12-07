@@ -21,6 +21,7 @@
 | 助手的「大脑」用哪个大模型 | 问。默认 DeepSeek（便宜、中文好）。接别家见 §3.2 |
 | 要不要语音、助手叫什么名字 | 问。语音最占空间（模型约 3 GB），可以以后再装 |
 | 要不要资讯页、看不看股票 | 问。股票只做了**长桥证券**（见 [docs/services.md](docs/services.md#长桥证券行情)），别家券商不一定有能用的开放接口 |
+| 要不要手机版 Tidings | 问，并问他有哪些设备（Mac / iPhone / 安卓 / 一直开着的电脑）。默认装在这台 Mac 上；有 24 小时开着的 Linux 机器就装在那台上。见 §5.1 |
 | 要不要让助手「动手」点屏幕 | 问。要用「辅助功能」权限，可以不装 |
 
 把答案记在一个清单里，后面每步对照。
@@ -134,6 +135,14 @@ open ~/Applications/DeckVoice.app         # 第一次会问麦克风、语音识
 - 资讯页每天在 DeepSeek 非高峰时段编三期（`config.json` 的 `news.slots`），每天花费到 `news.daily_budget_cny` 就停（默认 1 元，实际约 0.4 元/天）。改 `news.interests` 写他关心什么。
 - 来源都是免费公开的（RSS、Hacker News、GitHub Trending、arXiv、Hugging Face），**接之前按 [docs/services.md](docs/services.md) 抽查几个还能打开**；打不开的从 `news.feeds` 里换掉。
 - **股票（长桥证券）**：需要他本人有长桥账户并开通 OpenAPI。在投资分栏点「连接长桥」，Deck 会在 `~/Library/Application Support/Deck/news/lb-venv` 装官方 SDK，弹出 OAuth 授权页——**只勾「自选」，不要勾任何交易权限**。别的券商：先查它有没有公开的行情 / 自选接口和只读授权，没有就别接，投资分栏可以只显示资讯。
+
+### 5.1 手机版 Tidings（可选）
+
+- **先按 [tidings/README.md](tidings/README.md) 的「你有哪些设备」表格问清楚他有什么设备，再照着那一行装。** 默认装在这台 Mac 上（`bash tidings/deploy/install.sh --mode mac`，Mac 睡着时 Tidings 也停）；他有一直开着的 Linux 机器就在那台上装（`--mode server`）。两种都默认试运行不推送。以后可以用 `python -m radar export / import` 搬家。
+- 手机：`python -m radar login-qr` 扫码登录 → 添加到主屏幕 → 开通知。默认网页推送；安卓用 ntfy。
+- DeepSeek key 让他自己填进装 Tidings 那台机器的 `~/.tidings/runtime/deepseek/.env`，不要发给你；不填也能跑，只用规则打分。
+- 和 Mac 上的助手共用记忆：装在这台 Mac 上就跑 `python3 ~/deck-for-mac/manager/memsync.py pair http://127.0.0.1:8790`；装在 24 小时主机上，等网页能用 HTTPS 打开后跑 `python3 ~/deck-for-mac/manager/memsync.py pair https://<机器名>.<tailnet>.ts.net:8443`，再让他在手机「设置 → Vesper 的记忆」里点允许；`python3 manager/memsync.py install` 装成每 5 分钟同步一次（launchd，低优先级）。
+- 安全：网页后端只听 127.0.0.1，对外只走 Tailscale 或他自己的 HTTPS 反向代理，**不要直接暴露到公网**。
 
 ## 6. 原生壳 Deck.app（扩展屏 / 刘海，可选）
 

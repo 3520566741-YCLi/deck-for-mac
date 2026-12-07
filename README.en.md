@@ -4,7 +4,7 @@
 
 <h1>Deck</h1>
 
-<p><b>A free, open-source butler for your MacBook, now on Windows too</b><br>An always-on dashboard plus a local-first voice assistant. Put it on an external screen or an old iPad, or let it drop down from the notch.</p>
+<p><b>A free, open-source butler for your MacBook, now on Windows too, with Tidings for your phone</b><br>An always-on dashboard plus a local-first voice assistant. Put it on an external screen or an old iPad, or let it drop down from the notch; when you are out, Tidings keeps an eye on market news.</p>
 
 <p><a href="README.md">中文</a> · <b>English</b></p>
 
@@ -24,13 +24,27 @@
 &nbsp;
 <a href="CHANGELOG.md"><img src="https://img.shields.io/github/release-date/3520566741-YCLi/deck-for-mac?style=for-the-badge&label=Updated&color=7259e0" alt="Last updated" height="40"></a>
 
-<p><a href="#what-it-does">Features</a> · <a href="#three-ways-to-show-it">Display modes</a> · <a href="#windows">Windows</a> · <a href="#gallery">Gallery</a> · <a href="#download-and-install">Download &amp; install</a> · <a href="#whats-new">What's new</a> · <a href="#faq">FAQ</a> · <a href="#contributing">Contributing</a> · <a href="#-release-history">Releases</a></p>
+<p><a href="#the-deck-family">Deck family</a> · <a href="#what-it-does">Features</a> · <a href="#three-ways-to-show-it">Display modes</a> · <a href="#windows">Windows</a> · <a href="#gallery">Gallery</a> · <a href="#download-and-install">Download &amp; install</a> · <a href="#whats-new">What's new</a> · <a href="#faq">FAQ</a> · <a href="#contributing">Contributing</a> · <a href="#-release-history">Releases</a></p>
 
 </div>
 
 > [!NOTE]
 > Deck is not a one-click installer. It is a Python service, a web page, small Swift apps and local voice models, so **the recommended way is to hand this repo to your own AI coding assistant and have it follow [AI_SETUP.en.md](AI_SETUP.en.md)**. It will ask what you want first.
 > **The Windows version has an installer**: just double-click it. See [docs/windows.en.md](docs/windows.en.md).
+
+## The Deck family
+
+<table>
+<tr>
+<td width="33%" align="center"><img src="docs/images/icon.png" width="72" alt="Deck"><br><b>Deck (Mac)</b><br><sub>Dashboard + voice assistant Vesper<br>External screen, old iPad or the notch</sub></td>
+<td width="33%" align="center"><img src="docs/images/icon.png" width="72" alt="Deck for Windows"><br><b>Deck (Windows)</b><br><sub>Same page and backend, with an installer<br><a href="docs/windows.en.md">Windows guide</a></sub></td>
+<td width="33%" align="center"><img src="docs/images/tidings/icon.png" width="72" alt="Tidings"><br><b>Tidings (phone)</b><br><sub>Stock and crypto news 24/7, pushes only what matters<br><a href="tidings/README.en.md">Tidings guide</a></sub></td>
+</tr>
+</table>
+
+**One assistant, one memory**: tell Vesper something on your phone and Vesper on your Mac knows it too. By default Tidings lives on the same Mac as Deck, with no extra hardware; if you have a machine that stays on (small home server, NAS, Raspberry Pi, cloud server), put it there and pushes keep coming when your Mac is off. All three live in this one repository, ship together and share one release history.
+
+**Cheap by design**: apart from the LLM, everything that can run locally does (de-duplication, filtering, rule scoring, simple commands). LLM calls are batched, scheduled into half-price hours and logged by source. See [how Tidings keeps costs down](tidings/README.en.md#built-to-be-cheap).
 
 ## What it does
 
@@ -43,6 +57,8 @@
 | 💽 | **Disk watch** | Tap the disk ring: what is growing, what was added recently, who is writing to the disk. |
 | 🎙️ | **Voice assistant** | Wake it by name. Speech recognition and synthesis run on your Mac; only the "brain" is a cloud LLM. A voiceprint makes sure only you can wake or interrupt it. It reads cards and the daily brief, checks quotes, manages processes and apps, changes Deck settings, searches the web and can click things for you. |
 | 🗞️ | **News page** | A personal tech paper three times a day: frontier tech, trending open source, AI labs, art × code, and news on your watchlist (Longbridge Securities as the example broker). Capped at about ¥1 a day. |
+| 💡 | **Inspiration library** | Bookmark web pages worth learning from (not code repos). Every day the LLM finds one new candidate for you to keep or drop. Just two buttons, Save and Delete, and deleted items can be restored. |
+| 📱 | **Tidings (phone)** | Stock and crypto news watched around the clock, scored by the LLM, and only the important ones pushed to your phone with ntfy; three briefs a day; shares memory with the assistant on your Mac. See [tidings/](tidings/README.en.md). |
 | 🧹 | **Toolbox + daily cleanup** | Uninstall apps with leftovers, clear caches, find large and duplicate files, update apps. **Everything goes to the Trash, nothing is deleted outright**, and one tap puts it back. The **Tools** tab adds **keyboard cleaning**: lock the keyboard (optionally black out the screen) while you wipe it, with several ways to unlock and no way to get stuck. |
 
 ## Three ways to show it
@@ -152,6 +168,14 @@ Your settings (`config.json`, `apps.json`), chat history, memories and voiceprin
 
 ## What's new
 
+**v0.5.0** (Deck family)
+
+- 📱 **Tidings joins the Deck family**: the 24/7 news app for your phone is now open source in [tidings/](tidings/README.en.md). It runs on the same Mac as Deck by default, or on a machine that stays on, and shares one memory with Vesper on your Mac.
+- 💡 **Inspiration library**: a fourth tab for bookmarking web pages worth learning from, with one new candidate a day for you to decide on.
+- 🗞️ **Local pre-filter for the news page**: before the paper is edited, your Mac drops ads, merges reports of the same story and skips what ran in the last edition, so the LLM costs less.
+- 💰 **LLM usage logged by source**: every call records who spent it, and simple commands are handled locally.
+- 💽 **NTFS read/write (experimental)**: under Toolbox → Tools you can enable writing to NTFS drives. Read-only by default; enabling writes asks for your password every time.
+
 **v0.4.0** (2026-11-09, Mac only)
 
 - 📊 **Agent progress**: how far Claude Code, Codex and DeepSeek Harness have got, right inside their cards. Agents report their own percent; tasks that started before you turned it on are read from their logs; tap to see every step.
@@ -193,6 +217,9 @@ See every version in the [release history](#-release-history) below, and the det
 - [x] Keyboard cleaning: lock the keyboard while you wipe it, several ways to unlock
 - [x] English UI
 - [x] Windows version (neumorphic, installer, top panel, voice, PC control)
+- [x] Inspiration library, local news pre-filter, usage logged by source
+- [x] Tidings: news app for your phone, sharing the assistant's memory with your Mac
+- [ ] Tidings English UI; assistant rename carried over to Tidings
 - [ ] More LLM presets (PRs welcome)
 - [ ] Code-signed Windows installer
 
@@ -249,7 +276,10 @@ manager/            Butler service (Python stdlib, :8777) + dashboard page
   hands/            DeckHands.app: clicks through the Accessibility API
   winport/          Windows system layer (processes, disk, Recycle Bin, toolbox, PC control)
 windows/            Windows shell (tray, top panel, voice helper), packaging and installer, CI tests
+  inspo/            Inspiration library
+  memsync.py        Shares the assistant's memory with Tidings
 app/                Deck.app native shell (SwiftPM): fills an external screen / drops from the notch
+tidings/            Tidings for your phone: backend (Mac or always-on machine) + phone web app + installer
 scripts/            Claude status line bridge, UI self-check script
 docs/               Service list, voice latency notes, screenshots
 ```
@@ -262,6 +292,7 @@ Issues and PRs are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and t
 
 - [AI_SETUP.en.md](AI_SETUP.en.md): install and configuration guide for AI assistants
 - [docs/windows.en.md](docs/windows.en.md): installing and using the Windows version
+- [tidings/README.en.md](tidings/README.en.md): installing Tidings, how it keeps costs down, security
 - [docs/services.en.md](docs/services.en.md): outside services, how to verify them, the Longbridge example
 - [docs/voice-latency.en.md](docs/voice-latency.en.md): how the assistant starts speaking 2–3 s after you stop
 - [CHANGELOG.md](CHANGELOG.md): release notes
@@ -270,7 +301,8 @@ Issues and PRs are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and t
 
 | Version | Date | What changed | Download |
 |---|---|---|---|
-| **v0.4.0** `latest` | 2026-11-09 | Agent progress (self-reported + session logs, tidied up by the assistant); smoother notch, accurate limits, voice helper releases the mic (Mac only) · [details](CHANGELOG.md#v040--2026-11-09) | [Download](https://github.com/3520566741-YCLi/deck-for-mac/releases/tag/v0.4.0) |
+| **v0.5.0** `latest` | 2026-12-07 | Deck family: Tidings for your phone, sharing the assistant's memory; inspiration library; local news pre-filter; usage logged by source; NTFS read/write (experimental) · [details](CHANGELOG.md#v050--2026-12-07) | [Download](https://github.com/3520566741-YCLi/deck-for-mac/releases/tag/v0.5.0) |
+| v0.4.0 | 2026-11-09 | Agent progress (self-reported + session logs, tidied up by the assistant); smoother notch, accurate limits, voice helper releases the mic (Mac only) · [details](CHANGELOG.md#v040--2026-11-09) | [Download](https://github.com/3520566741-YCLi/deck-for-mac/releases/tag/v0.4.0) |
 | v0.3.0 | 2026-11-08 | Windows version (installer, top panel, voice, PC control); English mode · [details](CHANGELOG.md#v030--2026-11-08) | [Download](https://github.com/3520566741-YCLi/deck-for-mac/releases/tag/v0.3.0) |
 | v0.2.1 | 2026-11-08 | Stock prices in the daily brief are checked against live quotes; wrong sentences are removed · [details](CHANGELOG.md#v021--2026-11-08) | [Download](https://github.com/3520566741-YCLi/deck-for-mac/releases/tag/v0.2.1) |
 | v0.2.0 | 2026-11-08 | The assistant reads the daily brief and operates all of Deck; button feedback and sound; keyboard cleaning; name the assistant and record your voiceprint; display mode in Settings · [details](CHANGELOG.md#v020--2026-11-08) | [Download](https://github.com/3520566741-YCLi/deck-for-mac/releases/tag/v0.2.0) |
@@ -281,7 +313,7 @@ Every version stays on [Releases](https://github.com/3520566741-YCLi/deck-for-ma
 
 ## Acknowledgements
 
-Built on [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), [Qwen3-ASR / Qwen3-TTS](https://huggingface.co/Qwen), [mlx-audio](https://github.com/Blaizzy/mlx-audio), [3D-Speaker](https://github.com/modelscope/3D-Speaker), [Silero VAD](https://github.com/snakers4/silero-vad), [GridStack.js](https://github.com/gridstack/gridstack.js), [React Bits](https://github.com/DavidHDev/react-bits), [snd-lib](https://github.com/snd-lib/snd-lib) and [Kenney](https://kenney.nl/); the Windows version also uses [pywebview](https://github.com/r0x0r/pywebview), [psutil](https://github.com/giampaolo/psutil), [pystray](https://github.com/moses-palmer/pystray), [comtypes](https://github.com/enthought/comtypes), [python-sounddevice](https://github.com/spatialaudio/python-sounddevice), [PyInstaller](https://pyinstaller.org/) and [Inno Setup](https://jrsoftware.org/isinfo.php). Full list in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Built on [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), [Qwen3-ASR / Qwen3-TTS](https://huggingface.co/Qwen), [mlx-audio](https://github.com/Blaizzy/mlx-audio), [3D-Speaker](https://github.com/modelscope/3D-Speaker), [Silero VAD](https://github.com/snakers4/silero-vad), [GridStack.js](https://github.com/gridstack/gridstack.js), [React Bits](https://github.com/DavidHDev/react-bits), [snd-lib](https://github.com/snd-lib/snd-lib) and [Kenney](https://kenney.nl/); the Windows version also uses [pywebview](https://github.com/r0x0r/pywebview), [psutil](https://github.com/giampaolo/psutil), [pystray](https://github.com/moses-palmer/pystray), [comtypes](https://github.com/enthought/comtypes), [python-sounddevice](https://github.com/spatialaudio/python-sounddevice), [PyInstaller](https://pyinstaller.org/) and [Inno Setup](https://jrsoftware.org/isinfo.php). Tidings uses [Lucide](https://lucide.dev/) icons, [ntfy](https://ntfy.sh/), [httpx](https://www.python-httpx.org/), [pywebpush](https://github.com/web-push-libs/pywebpush) and [Pillow](https://python-pillow.org/). Full list in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License
 

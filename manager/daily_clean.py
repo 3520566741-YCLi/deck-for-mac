@@ -42,6 +42,7 @@ LEAKS = {
     "chrome": {"label": "Chrome 残留自我副本", "path": os.path.join(os.path.dirname(_TMP), "X", "com.google.Chrome.code_sign_clone")},
     "codex": {"label": "Codex 插件市场暂存", "path": os.path.expanduser("~/.codex/.tmp/marketplaces/.staging")},
 }
+KEEP_MEMO_DAYS = 7  # DeepSeek 说「留着」的项，7 天内不再重复问
 REVIEW_MAX = 300  # 一次最多交给 DeepSeek 核对的项数；超出的留到下次
 
 _lock = threading.Lock()
@@ -84,6 +85,7 @@ def _update(**kw):
 
 def state():
     st = _load()
+    st.pop("keep_memo", None)  # 内部用的核对记忆，不给页面和 Vesper（免得卡片数据变大）
     st.setdefault("auto", True)
     st["next_at"] = next_at()
     return st
@@ -254,12 +256,33 @@ def nightly(key_fn, cfg, friday=None, force=False, reason=None):
                 items.append({"i": i, "path": cleaner._home(it["path"]), "group": r["group"], "label": r["label"],
                               "age_days": it["age_days"], "mb": round(it["bytes"] / 1048576, 1)})
         ok, keep, reviewed = set(), {}, False
-        key = key_fn() if items else None
-        if items and key:
-            res = review(items, key, cfg, getattr(friday, "_usage_add", None))
+        # 11-22 省用量：DeepSeek 7 天内已经说过「留着」的同一项（大小没明显变大）不再重复问，直接留着
+        memo = {p: v for p, v in (_load().get("keep_memo") or {}).items()
+                if isinstance(v, dict) and time.time() - v.get("at", 0) < KEEP_MEMO_DAYS * 86400}
+        ask = []
+        for it in items:
+            m = memo.get(it["path"])
+            if m and it["mb"] <= max(1.0, m.get("mb", 0) * 2):
+                keep[it["i"]] = str(m.get("why", ""))[:60] or "上次核对说留着"
+            else:
+                ask.append(it)
+        key = key_fn() if ask else None
+        if ask and key:
+            res = review(ask, key, cfg, friday.usage_cb("clean") if hasattr(friday, "usage_cb") else getattr(friday, "_usage_add", None))
             if res is not None:
-                ok, keep = res
+                ok, keep2 = res
+                keep.update(keep2)
                 reviewed = True
+                byi = {it["i"]: it for it in ask}
+                for i, w in keep2.items():
+                    if i in byi:
+                        memo[byi[i]["path"]] = {"at": time.time(), "why": w, "mb": byi[i]["mb"]}
+                for i in ok:  # 这次说能清的，就别再记成「留着」
+                    if i in byi:
+                        memo.pop(byi[i]["path"], None)
+                _update(keep_memo=dict(list(memo.items())[-1000:]))
+        elif items and not ask:
+            reviewed = True  # 全都是上次核对过要留着的，不用再花钱问
         approved = {idx[i] for i in ok}
         # 只留核对通过的（缓存类不需要核对）
         for r in plan["rules"]:
@@ -304,8 +327,25 @@ def _stamp():
     return ((st.get("sysdata") or {}).get("at"), st.get("checked_at"), (st.get("last_daily") or {}).get("at"))
 
 
+_CTX = {}
+
+
+def run_now(reason="用户 让 Vesper 现在清"):
+    """不等 23:30，马上按每日清理的规则清一次（同样由 DeepSeek 核对、只移进废纸篓、能放回）。给 Vesper 用。"""
+    if not _CTX:
+        return {"error": "每日清理还没启动（管家服务刚开），过一分钟再试"}
+    rec = nightly(_CTX["key_fn"], _CTX["cfg"], _CTX.get("friday"), reason=reason)
+    if _CTX.get("on_change"):
+        try:
+            _CTX["on_change"]()
+        except Exception:  # noqa: BLE001
+            pass
+    return rec
+
+
 def start(key_fn, cfg, friday=None, on_change=None):
     """on_change：检测/清理写了新结果后调用，让卡片马上刷新，不用等数据源的 5 分钟周期。"""
+    _CTX.update(key_fn=key_fn, cfg=cfg, friday=friday, on_change=on_change)
     def loop():
         time.sleep(20)  # 等服务器起来
         while True:

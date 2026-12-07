@@ -11,6 +11,7 @@ Deck's own code is [MIT](LICENSE). The third-party parts below keep their own li
 | [React Bits](https://github.com/DavidHDev/react-bits) · Orb, Strands | commit `e12c221` | MIT + Commons Clause（见 `manager/static/reactbits-LICENSE.md`） | `manager/static/reactbits-orb.js`, `reactbits-strands.js`（改写成不依赖 React 的函数 / rewritten without React） |
 | [snd-lib](https://github.com/snd-lib/snd-lib) SND01 音效（土屋泰洋 / Yasuhiro Tsuchiya） | 1.2.4 | 代码 MIT；音频按 [snd.dev](https://snd.dev/) 条款免费使用，著作权归声音设计师 / code MIT; audio free to use under the snd.dev terms, copyright stays with the designer | `manager/static/sfx/`（已降调、滤波、剪辑 / pitch-shifted, filtered, trimmed；详见 `sfx/LICENSE.md`） |
 | [Kenney Interface Sounds](https://kenney.nl/assets/interface-sounds) | — | CC0 | `manager/static/sfx/`（primary、done、warn） |
+| [Lucide](https://lucide.dev/) 图标路径 / icon paths | — | ISC（部分图标来自 Feather，MIT）/ ISC (some icons from Feather, MIT)，见 / see `tidings/LICENSE-lucide.txt` | `tidings/web/js/ui.js`（内联 SVG 路径 / inline SVG paths） |
 
 **React Bits 的限制 / React Bits restriction:** 可以作为应用的一部分使用和分发，但**不能把这两个组件单独拿出来出售、再授权或再分发**。
 They may be used and distributed as part of an application, but **the components themselves may not be sold, sublicensed or redistributed on their own**.
@@ -24,6 +25,18 @@ The terms forbid redistributing or selling the unprocessed audio on its own; the
 |---|---|---|
 | [Lockpaw](https://github.com/sorkila/lockpaw) | MIT | 拦截被系统停用时立刻重开、各种兜底 / re-enabling a disabled event tap, failsafes |
 | [keylock](https://github.com/kfv/keylock) | MIT | HID 层 CGEventTap 吞按键 / swallowing keys with an HID-level CGEventTap |
+| [资源雷达 freebie-radar](https://github.com/ZiChuanLan/freebie-radar) | MIT | 资讯页本机初筛：屏蔽词、跨源去重指纹、跨期记忆 / news pre-filter: blocked words, cross-source fingerprints, cross-edition memory |
+| [linkding](https://github.com/sissbruecker/linkding)、[Linkwarden](https://github.com/linkwarden/linkwarden) | MIT / AGPL-3.0 | 灵感库的预览图和归档思路（没有用代码）/ preview images and archiving ideas for the inspiration library (no code used) |
+
+## Tidings 安装时下载的 / Installed with Tidings (pip, not in this repository)
+
+| 组件 / Component | 许可 / License | 用途 / Used for |
+|---|---|---|
+| [httpx](https://github.com/encode/httpx) | BSD-3-Clause | 抓取和调用接口 / fetching and API calls |
+| [pywebpush](https://github.com/web-push-libs/pywebpush)（可选 / optional） | MPL-2.0 | 网页推送 / Web Push |
+| [Pillow](https://github.com/python-pillow/Pillow)（可选 / optional） | MIT-CMU | 配图缩小 / image resizing |
+
+版本见 / Versions pinned in `tidings/requirements*.txt`。
 
 ## Windows 安装包里带的 / Bundled in the Windows installer
 

@@ -23,6 +23,7 @@
 | Which LLM is the assistant's brain | Ask. Default DeepSeek (cheap, good Chinese). Others: §3.2 |
 | Voice or not, and the assistant's name | Ask. Voice takes the most space (about 3 GB of models) and can be added later |
 | News page, stocks | Ask. Stocks are implemented for **Longbridge Securities** only (see [docs/services.en.md](docs/services.en.md#longbridge-securities-market-data)); other brokers may not offer a usable open API |
+| Tidings for the phone | Ask, and ask which devices they have (Mac / iPhone / Android / a computer that stays on). By default it goes on this Mac; if they have an always-on Linux machine, it goes there. See §5.1 |
 | Let the assistant click on screen ("hands") | Ask. Needs the Accessibility permission; optional |
 
 Keep the answers in a checklist and follow it.
@@ -136,6 +137,14 @@ open ~/Applications/DeckVoice.app         # asks for microphone and speech recog
 - The news page builds three issues a day in DeepSeek's off-peak hours (`news.slots` in `config.json`) and stops when the day's spend reaches `news.daily_budget_cny` (default ¥1; about ¥0.4 a day in practice). Edit `news.interests` to what they care about.
 - All sources are free and public (RSS, Hacker News, GitHub Trending, arXiv, Hugging Face). **Spot-check them with [docs/services.en.md](docs/services.en.md) first**; replace dead ones in `news.feeds`.
 - **Stocks (Longbridge Securities)**: they need their own Longbridge account with OpenAPI enabled. In the Invest section tap "Connect Longbridge"; Deck installs the official SDK into `~/Library/Application Support/Deck/news/lb-venv` and opens the OAuth page. **Tick only "Watchlist"; never any trading permission.** Other brokers: first check they offer a public market-data / watchlist API with read-only authorization; if not, leave the Invest section as news only.
+
+### 5.1 Tidings for the phone (optional)
+
+- **First use the "Start with the devices you have" table in [tidings/README.en.md](tidings/README.en.md) to find out what they have, then follow that row.** By default it goes on this Mac (`bash tidings/deploy/install.sh --mode mac`; it pauses while the Mac sleeps); if they have an always-on Linux machine, install there (`--mode server`). Both start in dry-run mode with no pushes. They can move later with `python -m radar export / import`.
+- Phone: `python -m radar login-qr` to sign in by QR code → Add to Home Screen → turn on notifications. Web push by default; ntfy on Android.
+- Let them type the DeepSeek key into `~/.tidings/runtime/deepseek/.env` on the machine running Tidings themselves; never ask them to send it to you. Without a key it still runs on keyword rules.
+- Share memory with the assistant on the Mac: if Tidings is on this Mac, run `python3 ~/deck-for-mac/manager/memsync.py pair http://127.0.0.1:8790`; if it's on an always-on machine, once the web app opens over HTTPS run `python3 ~/deck-for-mac/manager/memsync.py pair https://<machine>.<tailnet>.ts.net:8443` on the Mac, then have them tap Allow under Settings → "Vesper 的记忆" on their phone. `python3 manager/memsync.py install` sets up a sync every 5 minutes (launchd, low priority).
+- Security: the web backend listens on 127.0.0.1 only; expose it only through Tailscale or their own HTTPS reverse proxy, **never directly to the internet**.
 
 ## 6. Native shell Deck.app (external screen / notch, optional)
 

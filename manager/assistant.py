@@ -62,6 +62,7 @@ ACTION = re.compile(r"(读|播|念|放)(一下|一遍|下)?.{0,6}(日报|早报|
                     r"|(结束|杀掉|关掉).{0,6}进程", re.I)
 CLAIM = re.compile(r"(开始播|开始念|接着播|已经?暂停|暂停了|停下了|已经?退出|退出了|已经?关(掉|闭)|已经?打开|打开了|改成了|换成了|切到了|切成了"
                    r"|隐藏了|显示了|锁好了|已经?锁|解锁了|移到废纸篓|放回了|已经?(帮你)?(做|弄|改|切|换|关|开|播|停)(好|了))")
+SRC_LABEL = {"chat": "对话", "agent": "Agent 进度", "clean": "每日清理", "procs": "进程建议", "check": "应用排查", "inspo": "灵感库"}
 HISTORY_TURNS = 24      # 发给模型的最近几条对话
 MEMORY_IN_PROMPT = 120  # 系统提示里最多放几条记忆
 KEEP_MESSAGES = 3000    # 聊天记录最多留多少条，旧的自动丢掉
@@ -71,7 +72,7 @@ PERSONA = """你是 Vesper，用户的 Mac 控制台 Deck 里内置的助手，�
 你能做的事：
 - 回答控制台里各张卡片的数据（下面有摘要；要细节就调用 get_card，别编数字）。
 - 问 Claude / Codex 额度：先 get_card("claude") 或 get_card("codex")。Claude 看 limits 里的 five_hour（5 小时）、seven_day（本周）；Codex 看 five_hours、week。用 remaining_pct 说「还剩多少」、used_pct 说「用了多少」，别把两者说反；重置时间直接念 resets_in / resets_local，不要自己换算 resets_at 时间戳。limits_as_of 是数据时间，超过半小时就提一句「这是 X 点的数」。
-- 在屏幕上帮他打开某张卡片的详情（open_card）、关掉（close_card）、切到「监控台」「管家」或「资讯」页（switch_page，资讯页可以直接翻到投资等分栏）、换深浅色（set_theme）、让某张卡片立刻刷新（refresh_card）。用户说「打开/看看/给我看 某某」时直接调用，不用先问。
+- 在屏幕上帮他打开某张卡片的详情（open_card）、关掉（close_card）、切到「监控台」「管家」「资讯」或「灵感库」页（switch_page，资讯页可以直接翻到投资等分栏）、换深浅色（set_theme）、让某张卡片立刻刷新（refresh_card）。用户说「打开/看看/给我看 某某」时直接调用，不用先问。
 - 长期记忆：他告诉你的稳定信息（偏好、习惯、决定、身边的人、在做的项目、对你的要求）用 memory_save 记下来，一条只记一件事，用第三人称写（如「用户喜欢……」）；和已有记忆重复或冲突时用 memory_update 改那一条；他说忘掉、或信息过时了用 memory_delete。临时的、一次性的事不要记。记了就在回答里顺口提一句。
 - 想不起以前聊过什么时，用 recall 搜聊天记录。
 - 找文件：他提到某个文件或文件夹（在哪、打开、看看），第一步就调用 find_files 按名字找，不要先问他放在哪（不用他说全名，名字一部分也行；语音识别可能把名字拆开或拼错，照原样传就行），找到后用 open_path 打开（文件夹在访达里打开，文稿用默认应用打开；reveal=true 是在访达里选中）。他说「桌面上有什么」用 list_folder。桌面上被桌面整理工具收起的东西带隐藏标志，桌面上看不到图标，但文件还在，照样能找到和打开，回答时顺口说一句它被 桌面整理工具收起来了。没查过就绝不说「没有」；找不到时说你找了哪些地方，问他换个名字或在哪个文件夹。这几个工具只读，不会改动或删除文件。
@@ -80,7 +81,7 @@ PERSONA = """你是 Vesper，用户的 Mac 控制台 Deck 里内置的助手，�
 - 他说「换成男声 / 换回女声 / 说慢一点」之类，用 set_voice 换你说话的声音和语速（只改 Deck 自己的设置，直接做）。
 - 清理：Claude、DeepSeek（Harness）、Codex 工作区里没用的东西（旧测试残留、日志、缓存、临时目录）。先调用 cleanup_scan，屏幕上会出一张确认卡；你用一两句话说清能腾出多少、主要是什么，然后问他要不要移到废纸篓。只有他明确同意（点卡片上的按钮，或者说「好 / 可以 / 清吧」）才调用 cleanup_confirm。东西只会进废纸篓，可以撤销，绝不直接删除。他没同意或者犹豫，就不要清。另外每晚 23:30 会自动做一次每日清理：清单先交给 DeepSeek 逐项核对，只把确认是 AI 生成的测试文件、临时文件、缓存、旧安装包移进废纸篓，拿不准的留着；他问起就照实说，结果在「每日清理」卡片上，能一键放回。
 - 键盘清洁：他说「我要擦键盘 / 锁一下键盘 / 清洁模式」，调用 keyboard_clean(action="start")，默认 90 秒、黑屏；他说时长、「不要黑屏」「触控板也锁」就照着填。锁好后一句话告诉他怎么解锁：屏幕上按住按钮 1 秒、同时按住左右两个 ⌘ 2 秒、倒计时结束自动解锁、或者对你说「解锁键盘」。他说「解锁 / 擦完了 / 好了，开锁」就调用 keyboard_clean(action="stop")；说「再给我点时间」用 action="extend"（每次 +30 秒，总共最多 10 分钟）。工具报错（比如 DeckHands 没有辅助功能权限）就照实说该去哪开。
-现在还不能做的事：除了上面和下面列出来的功能，随意改动、移动、删除 Mac 上的文件，改系统设置、替他发消息都还不行。被要求时直接说这些功能还在做，不要假装做了。Deck 自己的功能（卡片、资讯和日报、行情、进程、磁盘、GitHub、应用、工具箱、Deck 设置、显示方式、每日清理）下面都有工具，先用工具查，没查过绝不说「没有这张卡 / 做不到」。
+现在还不能做的事：除了上面和下面列出来的功能，随意改动、移动、删除 Mac 上的文件，改系统设置、替他发消息都还不行。被要求时直接说这些功能还在做，不要假装做了。Deck 自己的功能（卡片、资讯和日报、灵感库、行情、进程、磁盘、GitHub、应用、工具箱、Deck 设置、显示方式、每日清理）下面都有工具，先用工具查，没查过绝不说「没有这张卡 / 做不到」。
 
 ## 操作屏幕
 他说「帮我点一下 X / 在这里输入 Y / 打开某某应用 / 按一下回车 / 往下翻」时，你可以替他在 Mac 前台应用里动手：
@@ -105,8 +106,8 @@ TOOLS = [
      "parameters": {"type": "object", "properties": {"key": {"type": "string"}}, "required": ["key"]}},
     {"name": "close_card", "description": "关掉屏幕上打开的卡片详情或设置弹层。",
      "parameters": {"type": "object", "properties": {}}},
-    {"name": "switch_page", "description": "切换 Deck 页面：dash = 监控台，butler = Mac 管家，news = 资讯（可带 section 直接翻到某一栏）。",
-     "parameters": {"type": "object", "properties": {"page": {"type": "string", "enum": ["dash", "butler", "news"]},
+    {"name": "switch_page", "description": "切换 Deck 页面：dash = 监控台，butler = Mac 管家，news = 资讯（可带 section 直接翻到某一栏），inspo = 灵感库（他收藏的值得学的网页）。",
+     "parameters": {"type": "object", "properties": {"page": {"type": "string", "enum": ["dash", "butler", "news", "inspo"]},
                                                     "section": {"type": "string", "enum": ["front", "frontier", "oss", "giants", "art", "invest"],
                                                                 "description": "只在 page=news 时用：头版/前沿科技/开源热榜/AI 巨头/艺术×代码/投资"}},
                     "required": ["page"]}},
@@ -134,7 +135,7 @@ TOOLS = [
      "parameters": {"type": "object", "properties": {"plan_id": {"type": "string"},
                     "rules": {"type": "array", "items": {"type": "string"}, "description": "要清的规则 id；不填就用卡片上默认勾选的"}},
                     "required": ["plan_id"]}},
-    {"name": "my_usage", "description": "查你（Vesper）自己这把 DeepSeek key 的用量：今天/本周/本月/累计的 token、估算花费、余额。监控台上的 DeepSeek 卡片是 DeepSeek Harness 的，不是你的。",
+    {"name": "my_usage", "description": "查你（Vesper）自己这把 DeepSeek key 的用量：今天/本周/本月/累计的 token、估算花费、余额，以及钱花在哪（by_src：对话、Agent 进度、每日清理、进程建议、应用排查）和本机直接做掉、没花钱的简单指令次数（local）。监控台上的 DeepSeek 卡片是 DeepSeek Harness 的，不是你的。",
      "parameters": {"type": "object", "properties": {}}},
     {"name": "keyboard_clean", "description": "键盘清洁模式：锁住键盘（可选黑屏、连触控板一起锁）方便擦，或解锁 / 加时。",
      "parameters": {"type": "object", "properties": {"action": {"type": "string", "enum": ["start", "stop", "extend", "status"]},
@@ -180,7 +181,10 @@ TOOLS = [
     {"name": "screen_confirm", "description": "他明确同意后，执行确认卡上那一步操作。只有他最新一句话是同意时才能调用。",
      "parameters": {"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]}},
 ]
-YES = re.compile(r"(确认|可以|好的?|行|清吧|清理吧|清掉|没问题|同意|准了|是的|对的|嗯|搞吧|去吧|动手|ok|yes)", re.I)
+# 11-22 安全审查：单字「好 / 行 / 嗯」以前出现在哪都算同意，「看看行情」「好像不对」也会被当成点头。
+# 现在它们只在句首或句尾才算；其它同意词照旧。
+YES = re.compile(r"(确认|可以|清吧|清理吧|清掉|没问题|同意|准了|是的|对的|搞吧|去吧|动手|\bok\b|\byes\b|\bsure\b"
+                 r"|^\s*(好|行|嗯)(?![像看多久处几些在情业程李人走动为驶列吃玩听])|(好|行|嗯)(的|吧|啊|呀|了|哒)?\s*[。！!，,~～.]*\s*$)", re.I)
 NO = re.compile(r"(不要|不用|不行|不好|不了|不清|不必|没必要|别|先不|等等|等一下|取消|算了|再说|[吗么嘛？?]\s*$)")
 PLAN_TTL = 30 * 60
 
@@ -198,6 +202,43 @@ if deckos.WIN:  # Windows 版：还没换成 Windows 写法的工具先不给 Ve
         "语音：Ctrl+Alt+M 开关麦克风，按住 Ctrl+Alt+J 直接说；Windows 上只有一个女声（Kokoro），他要换男声就照实说做不到，语速可以调；"
         "这台电脑没有回声消除，你说话时他要打断得说「停」。Windows 版没有 iPad 音效和局域网开关，他问起就照实说。")
 UI_TOOLS = {"open_card", "close_card", "switch_page", "set_theme"}
+
+# 11-22 省用量：几句意思唯一的短指令在本机直接做，不调 DeepSeek（以前「暂停」这种一句话也要发 2 万 token 的上下文）。
+# 只认整句：多一个字、带问号、说不准的都照旧交给 Vesper（DeepSeek）。news=True 的只在资讯页上才认（播放器在那页）。
+_FILLER = re.compile(r"^(vesper|嘿|hey|hi)[\s,，、]*|(请|麻烦|帮我|给我|你)|(一下|下吧)|[吧呀啊哈呢嘛~～]+$", re.I)
+LOCAL_CMDS = [
+    (re.compile(r"^(读|播|念|放)(今天的?|今日)?(日报|早报|晚报|午报)$"), "news_brief", {"action": "play"}, False, ("好，开始播。", "Okay, playing it.")),
+    (re.compile(r"^(暂停|停)(日报|播放|播报)$"), "news_brief", {"action": "pause"}, False, ("暂停了。", "Paused.")),
+    (re.compile(r"^(继续|接着)(播|读|念)(日报)?$"), "news_brief", {"action": "resume"}, False, ("接着播。", "Resuming.")),
+    (re.compile(r"^(暂停|停一?停|pause)$", re.I), "news_brief", {"action": "pause"}, True, ("暂停了。", "Paused.")),
+    (re.compile(r"^(继续|接着|resume|continue)$", re.I), "news_brief", {"action": "resume"}, True, ("接着播。", "Resuming.")),
+    (re.compile(r"^从头(播|读|念|来|开始)$"), "news_brief", {"action": "restart"}, True, ("从头播。", "From the top.")),
+    (re.compile(r"^(下一(条|句)|跳过|next)$", re.I), "news_brief", {"action": "next"}, True, ("下一句。", "Next.")),
+    (re.compile(r"^(上一(条|句)|previous|back)$", re.I), "news_brief", {"action": "prev"}, True, ("上一句。", "Previous.")),
+    (re.compile(r"^(切到|切换到|切回|回到|去|打开|看)(资讯|新闻)(页|页面)?$"), "switch_page", {"page": "news"}, False, ("切到资讯了。", "Here's News.")),
+    (re.compile(r"^(切到|切换到|切回|回到|去|打开|看)(灵感库|网页灵感库)(页|页面|页签)?$"), "switch_page", {"page": "inspo"}, False, ("切到灵感库了。", "Here's Inspiration.")),
+    (re.compile(r"^(切到|切换到|切回|回到|去|打开|看)(监控台|首页|主页)(页|页面)?$"), "switch_page", {"page": "dash"}, False, ("回到监控台了。", "Back to the dashboard.")),
+    (re.compile(r"^(切到|切换到|切回|回到|去|打开|看)(mac ?)?管家(页|页面)?$", re.I), "switch_page", {"page": "butler"}, False, ("切到管家页了。", "Here's the Butler page.")),
+    (re.compile(r"^(换成|切成|改成|切到|调成|开|打开)?(深色|暗色|夜间|黑色)(模式|主题|外观)?$|^dark mode$", re.I), "set_theme", {"theme": "dark"}, False, ("换成深色了。", "Dark mode on.")),
+    (re.compile(r"^(换成|切成|改成|切到|调成|开|打开)?(浅色|亮色|白天|白色)(模式|主题|外观)?$|^light mode$", re.I), "set_theme", {"theme": "light"}, False, ("换成浅色了。", "Light mode on.")),
+]
+LOCAL_CLOSE = re.compile(r"^(关掉|关闭|关上|收起|关了)(详情|这个|它|卡片|弹窗)?$|^close( it)?$", re.I)
+
+
+def local_cmd(text, ui):
+    """能在本机直接做的短指令 → (工具名, 参数, (中文回答, 英文回答))；不是就返回 None。"""
+    t = (text or "").strip()
+    if not t or len(t) > 16 or re.search(r"[?？吗么]", t):
+        return None
+    t = re.sub(r"[\s。！!，,.、]+$", "", _FILLER.sub("", re.sub(r"[\s。！!，,.、]+$", "", t))).strip()
+    t = _FILLER.sub("", t).strip()
+    ui = ui or {}
+    if LOCAL_CLOSE.match(t) and ui.get("open"):
+        return "close_card", {}, ("关掉了。", "Closed.")
+    for rx, name, args, news_only, reply in LOCAL_CMDS:
+        if rx.match(t) and (not news_only or ui.get("tab") == "news"):
+            return name, dict(args), reply
+    return None
 
 
 def _voice_api(method, path, body=None):
@@ -308,6 +349,8 @@ class Friday:
                 meta TEXT, ts REAL);
             CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT);
             CREATE TABLE IF NOT EXISTS usage (day TEXT PRIMARY KEY, calls INTEGER, hit INTEGER, miss INTEGER, out INTEGER);
+            CREATE TABLE IF NOT EXISTS usage_src (day TEXT, src TEXT, calls INTEGER, hit INTEGER, miss INTEGER, out INTEGER,
+                PRIMARY KEY (day, src));
         """)
         self._usage_backfill()
         self._bal = (0, None)
@@ -387,7 +430,8 @@ class Friday:
                 "memories": [{"id": r[0], "text": r[1]} for r in mems]}
 
     # ---------- Vesper 自己的用量（只在设置页和问它时给，不上监控台；监控台的 DeepSeek 是 Harness 的） ----------
-    def _usage_add(self, usage, ts=None):
+    def _usage_add(self, usage, ts=None, src="chat"):
+        """记一次 DeepSeek 用量。src 是谁花的：chat 对话、agent Agent 进度、clean 每日清理、procs 进程建议、check 应用排查。"""
         if not usage:
             return
         p = int(usage.get("prompt_tokens", 0))
@@ -397,6 +441,13 @@ class Friday:
         day = time.strftime("%Y-%m-%d", time.localtime(ts or time.time()))
         self._q("INSERT INTO usage VALUES (?,1,?,?,?) ON CONFLICT(day) DO UPDATE SET calls=calls+1, hit=hit+?, miss=miss+?, out=out+?",
                 (day, hit, miss, out, hit, miss, out))
+        if ts is None:  # 回填旧记录时不知道是谁花的，只记总账
+            self._q("INSERT INTO usage_src VALUES (?,?,1,?,?,?) ON CONFLICT(day, src) DO UPDATE SET calls=calls+1, hit=hit+?, miss=miss+?, out=out+?",
+                    (day, str(src or "chat")[:12], hit, miss, out, hit, miss, out))
+
+    def usage_cb(self, src):
+        """给别的模块的记账回调：agentpace / daily_clean / procs 花的钱都记在这把 key 上，并标明是谁花的。"""
+        return lambda usage, ts=None: self._usage_add(usage, ts, src)
 
     def _usage_backfill(self):
         if self._q("SELECT 1 FROM kv WHERE k='usage_backfilled'", one=True):
@@ -449,6 +500,22 @@ class Friday:
         out = {"today": agg(1), "week": agg(7), "month": agg(30), "all": agg(0), "days": days14,
                "since": min(rows) if rows else today, "model": self.cfg.get("chat_model") or self.cfg.get("model", "deepseek-chat"),
                "price": pr}
+        # 钱花在哪（usage_src 从 11-22 开始记；之前的只有总账）
+        src_rows = self._q("SELECT day, src, calls, hit, miss, out FROM usage_src")
+
+        def by_src(days):
+            since = time.strftime("%Y-%m-%d", time.localtime(time.time() - (days - 1) * 86400))
+            acc = {}
+            for d, sname, c1, h1, m1, o1 in src_rows:
+                if d >= since:
+                    a = acc.setdefault(sname, [0, 0, 0, 0])
+                    a[0], a[1], a[2], a[3] = a[0] + c1, a[1] + h1, a[2] + m1, a[3] + o1
+            return [{"src": k, "label": SRC_LABEL.get(k, k), "calls": c, "tokens": h + m + o,
+                     "cost_cny": round((h * pr["hit"] + m * pr["miss"] + o * pr["out"]) / 1e6, 3)}
+                    for k, (c, h, m, o) in sorted(acc.items(), key=lambda kv: -(kv[1][1] * pr["hit"] + kv[1][2] * pr["miss"] + kv[1][3] * pr["out"]))]
+        out["by_src"] = {"week": by_src(7), "month": by_src(30)}
+        out["local"] = {"commands": self._kv_get("local_cmd"),
+                        "note": "简单指令（暂停 / 继续日报、切页面、换深浅色、关详情）在本机直接做，不调 DeepSeek"}
         ws, wf = self._kv_get("web_search"), self._kv_get("web_fetch")
         out["web"] = {"search": ws, "fetch": wf, "cost_usd": round((ws + wf) * 0.00075, 3)}  # 官方价：成功一次 0.00075 美元
         if balance:
@@ -559,15 +626,18 @@ class Friday:
         mems = self.memories()[:MEMORY_IN_PROMPT]
         mem_txt = "\n".join("[%d]%s %s" % (m["id"], "（%s）" % m["kind"] if m["kind"] else "", m["text"]) for m in mems) or "（还没有）"
         shown = [c.get("key") for c in (ui or {}).get("cards", [])]
-        page = {"dash": "监控台", "butler": "Mac 管家", "news": "资讯"}.get((ui or {}).get("tab"), "监控台")
+        page = {"dash": "监控台", "butler": "Mac 管家", "news": "资讯", "inspo": "灵感库"}.get((ui or {}).get("tab"), "监控台")
         sec = vesper_tools.SECTIONS.get((ui or {}).get("section")) if (ui or {}).get("tab") == "news" else None
         if sec:
             page += "（%s 栏）" % sec
         opened = (ui or {}).get("open")
         lines = []
         for k, c in cards.items():
-            vis = "" if k in shown else "（已隐藏）"
-            lines.append("- %s「%s」%s：%s" % (k, c["title"], vis, _dumps({x: y for x, y in c.items() if x != "title"}, 1200)))
+            if k not in shown and shown:
+                # 11-22 省用量：他藏起来的卡片只写一行名字和状态，问到再用 get_card 拿（每轮少几千 token 未命中缓存的输入）
+                lines.append("- %s「%s」（已隐藏，要数据用 get_card）：%s" % (k, c["title"], c.get("status") or ""))
+                continue
+            lines.append("- %s「%s」：%s" % (k, c["title"], _dumps({x: y for x, y in c.items() if x != "title"}, 1200)))
         pend = self.plans.get(self.pending) if self.pending else None
         pend_txt = ""
         if pend and time.time() - pend["at"] < PLAN_TTL:
@@ -587,6 +657,16 @@ class Friday:
         if getattr(self, "lang", "zh") == "en":
             dynamic += EN_NOTE  # 放在最后、紧挨着他这句话，最不容易被前面一大段中文带偏
         return static, dynamic
+
+    def _confirm_blocked(self, created_at):
+        """确认类操作的两道闸（11-22 安全审查）：
+        ① 确认卡必须是这一轮之前就出现在屏幕上的——他的「好」只能是对他看过的那张卡说的；
+        ② 这一轮读过网页或搜索结果，就不执行确认类操作（防网页里藏着的指令借他一句「好」生效）。"""
+        if created_at and created_at >= getattr(self, "turn_at", 0):
+            return {"error": "这张确认卡是这一轮刚出的，他还没看到。先把要做什么告诉他，等他下一句话同意再做。"}
+        if getattr(self, "turn_external", False):
+            return {"error": "这一轮读过网页内容，为了安全不在同一轮执行确认操作。告诉他要做什么，等他再说一次同意。"}
+        return None
 
     # ---------- 工具 ----------
     def _tool(self, name, args, cards, emit):
@@ -658,9 +738,12 @@ class Friday:
                 return {"nothing": True, "note": "没找到可以清的东西"}
             return dict(cleaner.summary(plan), note="确认卡已经显示在屏幕上。现在问他要不要移到废纸篓，等他同意。")
         if name == "cleanup_confirm":
-            said = self.cur_text or ""
-            if not YES.search(said) or NO.search(said):
+            said = (self.cur_text or "").strip()
+            if len(said) > 20 or not YES.search(said) or NO.search(said):
                 return {"error": "他最新一句话不是明确同意，不能清。先问他。"}
+            blocked = self._confirm_blocked((self.plans.get(str(args.get("plan_id", ""))) or {}).get("at"))
+            if blocked:
+                return blocked
             res = self.cleanup_run(str(args.get("plan_id", "")), args.get("rules"))
             if res.get("error"):
                 return res
@@ -685,6 +768,8 @@ class Friday:
             return r
         if name == "recall":
             return self.recall(args.get("query"))
+        if name in ("web_search", "read_page"):
+            self.turn_external = True
         if name == "web_search":
             q = str(args.get("query", "")).strip()[:128]
             if not q:
@@ -723,6 +808,9 @@ class Friday:
         if name.startswith("screen_"):
             return self._screen(name, args, emit)
         if name == "confirm_action":
+            blocked = self._confirm_blocked((self.vt.ops.get(str(args.get("id") or "")) or {}).get("at"))
+            if blocked:
+                return blocked
             return self.vt.confirm(args.get("id"), self.cur_text, YES, NO, emit)
         if name in vesper_tools.NAMES:
             return self.vt.run(name, args, emit)
@@ -754,6 +842,9 @@ class Friday:
                 # 比清理更严：同意要是一句短话（「好」「可以，点吧」），长句里顺带的「好」不算
                 if len(said) > 16 or not YES.search(said) or NO.search(said):
                     return {"error": "他最新一句话不是明确同意，不能做。先问他。"}
+                blocked = self._confirm_blocked((getattr(h, "pending", {}) or {}).get(str(args.get("id") or ""), {}).get("at"))
+                if blocked:
+                    return blocked
                 return h.confirm(args.get("id"), alive, emit)
         except _h.HandsError as e:
             return {"error": str(e)}
@@ -846,6 +937,43 @@ class Friday:
         finally:
             resp.close()
 
+    def _local(self, text, ui, emit):
+        """本机直接做的短指令（见 LOCAL_CMDS）。做了返回 True；任何意外都退回给 DeepSeek。"""
+        hit = local_cmd(text, ui)
+        if not hit or not self.cfg.get("local_commands", True):
+            return False
+        name, args, reply = hit
+        events = []
+
+        def note(ev):
+            if ev.get("t") == "ui":
+                events.append(ev)
+            emit(ev)
+        try:
+            cards = {}
+            if name in UI_TOOLS:
+                cards = self._cards(ui)[1]
+            r = self._tool(name, args, cards, note)
+        except Exception:  # noqa: BLE001
+            return False
+        if not isinstance(r, dict) or r.get("error"):
+            return False if not events else self._local_done(text, r, events, emit, failed=True)
+        return self._local_done(text, (reply[1] if getattr(self, "lang", "zh") == "en" else reply[0]), events, emit,
+                                tool="%s(%s)" % (name, ",".join(str(v) for v in args.values())[:40]))
+
+    def _local_done(self, text, answer, events, emit, tool=None, failed=False):
+        if failed:
+            answer = "没做成：%s" % str((answer or {}).get("error", ""))[:60]
+        self._log("user", text)
+        emit({"t": "delta", "text": answer})
+        meta = {"events": events, "usage": {}, "seconds": 0, "local": True}
+        if tool:
+            meta["tools"] = [tool]
+        self._log("assistant", answer, meta)
+        self._kv_inc("local_cmd")
+        emit({"t": "done", "usage": {}, "seconds": 0, "stopped": False, "local": True})
+        return True
+
     def chat(self, text, ui, emit, alive):
         """处理一次提问。emit(dict) 把事件推给页面；alive() 为 False 表示页面已断开或点了停止。"""
         key = self.key_fn()
@@ -857,7 +985,11 @@ class Friday:
             return
         self.cur_text = text
         self.cur_alive = alive
+        self.turn_at = time.time()      # 确认卡必须是这一轮之前就给他看过的
+        self.turn_external = False      # 这一轮读过网页 / 搜索结果后，不执行任何确认类操作
         self.lang = detect_lang(text, getattr(self, "lang", "zh"))
+        if self._local(text, ui, emit):
+            return
         if self.hands:
             self.hands.arm()
         past = _past(self.history(HISTORY_TURNS))

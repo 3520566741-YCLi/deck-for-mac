@@ -40,6 +40,7 @@ SYSTEM = """你是「{title}」的总编辑，给一位读者编一份个人科�
 他嫌讲得太浅：摘要里要有候选里给出的具体细节（谁、多少、用了什么方法、做到什么程度、下一步是什么），不要只写一句空泛的评价。
 前沿科技（frontier）要讲得更细：lead 的 dek 写四五句、150 到 200 字；beats 里每条的 dek 写三四句、80 到 120 字。
 不要用「重磅」「震惊」之类的词。同一件事多个来源报道时，选信息最全的那条 id，并在 sources 里列出其它 id。
+候选标题后面的「另有 N 家报道」说明这件事多家都在报，是重要程度的参考；行首带「★关注：词」的命中了他自己设的关注词，有实质内容时优先选上（没内容的照样不选）。
 
 只输出一个 JSON 对象，结构如下（数组可以比上限少，宁缺毋滥）。按这个顺序写：先写口播稿，再排版面。
 {{
@@ -103,13 +104,22 @@ def pack_candidates(items, limit=170):
     """候选压成一行一条，越短越省钱。每个分栏都留够名额，免得 HN 把别的挤掉。"""
     quota = {"general": 30, "giants": 40, "frontier": 30, "oss": 15, "hw": 10, "model": 10, "paper": 16, "art": 14, "stock": 20}
     used, rows, keep = {}, [], {}
-    for it in sorted(items, key=lambda x: -(x["ts"] or 0)):
+    # 命中关注词的排最前、不受分栏名额限制（最多 20 条）；上期看过没选的排最后，新消息优先
+    def order(x):
+        ex = x.get("extra") or {}
+        return (0 if ex.get("watch") else 2 if ex.get("old") else 1, -(x["ts"] or 0))
+    n_watch = 0
+    for it in sorted(items, key=order):
         h = it["hint"]
-        if used.get(h, 0) >= quota.get(h, 10) or len(rows) >= limit:
+        ex = it.get("extra") or {}
+        if len(rows) >= limit:
+            break
+        if ex.get("watch") and n_watch < 20:
+            n_watch += 1
+        elif used.get(h, 0) >= quota.get(h, 10):
             continue
         used[h] = used.get(h, 0) + 1
         extra = ""
-        ex = it.get("extra") or {}
         if ex.get("stars_today"):
             extra = "（今日 +%s★）" % ex["stars_today"]
         elif ex.get("stars"):
@@ -118,7 +128,10 @@ def pack_candidates(items, limit=170):
             extra = "（相关：%s）" % ",".join(ex["symbols"])
         # 摘要给长一点模型才讲得细；开源/模型/论文只要一句，省钱
         snip = (it.get("snippet") or "")[:100 if h in ("oss", "hw", "model") else 240]
-        line = "%s｜%s｜%s｜%s%s｜%s" % (it["id"], it["src"], h, it["title"], extra, snip)
+        if ex.get("also"):
+            extra += "（另有 %d 家报道）" % len(ex["also"])
+        line = "%s%s｜%s｜%s｜%s%s｜%s" % ("★关注：%s｜" % ex["watch"] if ex.get("watch") else "",
+                                        it["id"], it["src"], h, it["title"], extra, snip)
         rows.append(line.replace("\n", " "))
         keep[it["id"]] = it
     return "\n".join(rows), keep
@@ -199,7 +212,12 @@ def _story(o, keep, n_title=40, n_dek=140):
     if not it:
         return None
     srcs = [keep[i]["src"] for i in (o.get("sources") or []) if isinstance(i, str) and i in keep]
-    return {"id": it["id"], "url": it["url"], "src": it["src"], "ts": it["ts"],
+    ex = it.get("extra") or {}
+    for i in (o.get("sources") or []):
+        if isinstance(i, str) and i in keep:
+            srcs += (keep[i].get("extra") or {}).get("also") or []
+    srcs += ex.get("also") or []
+    return {"id": it["id"], "url": it["url"], "src": it["src"], "ts": it["ts"], "watch": _s(ex.get("watch") or "", 12),
             "kicker": _s(o.get("kicker") or o.get("tag") or "", 12),
             "title": _s(o.get("title") or o.get("text") or it["title"], n_title),
             "dek": _s(o.get("dek") or o.get("why") or "", n_dek),
@@ -279,6 +297,7 @@ def assemble(ed, keep, raw_items):
         s["impact"] = x.get("impact") if x.get("impact") in ("up", "down", "neutral") else "neutral"
         out["invest"].append(s)
     out["script"] = [_s(l, 120) for l in _list(ed.get("script"))[:40] if isinstance(l, str) and l.strip()]
+    out["script_ids"] = sorted(i for i in said if i in keep)  # 口播讲了哪些：跨期记忆用，下一期不再重复
     return out
 
 

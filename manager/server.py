@@ -36,6 +36,7 @@ STATIC_FILES = {"/static/gridstack-all.js": "application/javascript; charset=utf
                 "/static/deck-voice.js": "application/javascript; charset=utf-8",
                 "/static/deck-tools.js": "application/javascript; charset=utf-8",
                 "/static/deck-assist.js": "application/javascript; charset=utf-8",
+                "/static/deck-tidings.js": "application/javascript; charset=utf-8",
                 # Vesper 光球的两个动画层，来自 React Bits（MIT + Commons Clause，见 static/reactbits-LICENSE.md）
                 "/static/reactbits-orb.js": "application/javascript; charset=utf-8",
                 "/static/reactbits-strands.js": "application/javascript; charset=utf-8",
@@ -503,6 +504,10 @@ def deepseek_check():
     except ValueError:
         result = {"summary": content, "apps": []}
     result["usage"] = resp.get("usage", {})
+    try:
+        FRIDAY._usage_add(result["usage"], src="check")  # 以前这一处不记账（11-22 审计补上）
+    except Exception:  # noqa: BLE001
+        pass
     result["seconds"] = round(time.time() - t0, 1)
     result["time"] = snap["time"]
     result["snapshot"] = snap
@@ -565,7 +570,7 @@ import kbclean  # noqa: E402
 
 
 def tools_api(op, p):
-    """工具箱：卸载 / 垃圾 / 文件 / 更新 / 键盘清洁。所有会动文件的操作都只认服务端记下的清单序号，且只移进废纸篓。"""
+    """工具箱：卸载 / 垃圾 / 文件 / 更新 / 键盘清洁 / NTFS 读写。所有会动文件的操作都只认服务端记下的清单序号，且只移进废纸篓。"""
     s = lambda k: str(p.get(k) or "")  # noqa: E731
     if op == "apps":
         return {"apps": apptools.list_apps()}
@@ -579,6 +584,29 @@ def tools_api(op, p):
         return kbclean.extend()
     if op == "clean/settings":
         return kbclean.open_settings()
+    if op.startswith("tidings/"):  # 设置 → Tidings（manager/tidings_setup.py）：只有 Mac 版
+        if deckos.WIN:
+            return {"error": "Windows 版没有这一项"}
+        import tidings_setup
+        if op == "tidings/status":
+            return tidings_setup.status()
+        if op == "tidings/act":
+            return tidings_setup.act(s("op"), {"awake": bool(p.get("awake"))}, deepseek_key)
+        return {"error": "不认识的操作"}
+    if op.startswith("ntfs/"):  # NTFS 读写（manager/ntfsdisk.py）：只有 Mac 版
+        if deckos.WIN:
+            return {"error": "Windows 本来就能读写 NTFS"}
+        import ntfsdisk
+        if op == "ntfs/status":
+            return ntfsdisk.status()
+        if op == "ntfs/act":
+            return ntfsdisk.act(s("dev"), s("op"))
+        if op == "ntfs/install":
+            return ntfsdisk.install()
+        if op == "ntfs/settings":
+            return ntfsdisk.open_settings()
+        if op == "ntfs/remove":
+            return ntfsdisk.uninstall()
     if op == "uninstall/plan":
         return apptools.uninstall_plan(s("path"))
     if op == "quit":
@@ -627,7 +655,7 @@ threading.Thread(target=agentpace.refresh_script, daemon=True).start()  # Deck �
 ADVICE = {}  # kind -> (时间, 建议)，1 分钟内同一种不重复问 DeepSeek
 
 FRIDAY = Friday(HUB, deepseek_key, CONFIG.get("deepseek", {}))
-agentpace.configure(deepseek_key, CONFIG.get("deepseek", {}), FRIDAY._usage_add)  # Agent 进度：管家自动整理（只在有人看 Deck 时）
+agentpace.configure(deepseek_key, CONFIG.get("deepseek", {}), FRIDAY.usage_cb("agent"))  # Agent 进度：管家自动整理（只在有人看 Deck 时）
 HANDS = hands.Hands(jev_key)
 FRIDAY.hands = HANDS
 # Windows 上这两个是 winport 里的 Windows 版（只进回收站、能撤销）；万一没换成功就不跑，绝不拿 Mac 的规则在 Windows 上清
@@ -642,6 +670,14 @@ NEWS = NewsRoom(dict({"base_url": CONFIG.get("deepseek", {}).get("base_url", "ht
 NEWS.start()
 FRIDAY.vt.ext.update(news=NEWS, do_action=do_action,
                      apps=lambda: load_json("apps.json", load_json("apps.example.json", {"apps": []}))["apps"])
+# ---------- 灵感库（12-02：收藏值得学的网站；每天由 Vesper 用 DeepSeek 联网新收录一个，等他决定收藏或删除） ----------
+from inspo import InspoLib  # noqa: E402
+INSPO = InspoLib(dict({"base_url": CONFIG.get("deepseek", {}).get("base_url", "https://api.deepseek.com")},
+                      **CONFIG.get("inspo", {})), deepseek_key,
+                 search=lambda q: FRIDAY._ds_tool("search", {"query": q[:128], "count": 10}),
+                 usage_cb=FRIDAY.usage_cb("inspo"))
+INSPO.start()
+FRIDAY.vt.ext.update(inspo=INSPO)
 CHAT_STOP = threading.Event()
 if deckos.WIN:  # Windows 的电脑操控：急停（Ctrl+Alt+Esc）也停掉这一轮对话；急停热键、操作线程在这里起
     from winport import hands_win
@@ -734,7 +770,9 @@ class Handler(BaseHTTPRequestHandler):
                 html = html.replace('<html lang="zh-CN">', '<html lang="zh-CN" class="skin-soft os-win">', 1)
             return self._send(200, html.encode(), "text/html; charset=utf-8", cookie=not local)
         if path == "/api/dash":
-            return self._send(200, HUB.snapshot())
+            snap = HUB.snapshot()
+            snap["inspo"] = INSPO.badge()  # 页签上的小红点：有几个每日新收录等他决定
+            return self._send(200, snap)
         if path == "/api/dash/github/repo":
             # 点开某个仓库时才查提交、访客来源、PR（只读；仓库名必须在自己的仓库列表里）
             src = HUB.sources.get("github")
@@ -753,8 +791,18 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, html.encode(), "text/html; charset=utf-8")
         if path == "/api/news":
             return self._send(200, NEWS.snapshot())
+        if path == "/inspo":
+            with open(os.path.join(HERE, "inspo.html"), encoding="utf-8") as f:
+                html = f.read()
+            html = html.replace("/*__BOOT__*/{}", json.dumps({"local": local, "token": TOKEN if local else ""}))
+            return self._send(200, html.encode(), "text/html; charset=utf-8")
+        if path == "/api/inspo":
+            return self._send(200, INSPO.snapshot())
         if path == "/api/news/market":
             return self._send(200, NEWS.market_status())
+        if path == "/api/tidings/saved":   # 12-07：手机 Tidings 上收藏的（memsync 每 5 分钟拉一次，只读本机文件）
+            import tidings_bridge
+            return self._send(200, tidings_bridge.saved_items(30))
         if path in ("/dash-icon.png", "/dash.webmanifest"):
             fn = os.path.join(HERE, "static", path.lstrip("/"))
             with open(fn, "rb") as f:
@@ -799,7 +847,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urllib.parse.urlparse(self.path).path
         if path in ("/dash", "/api/dash", "/api/dash/github/repo", "/dash-icon.png", "/dash.webmanifest",
-                    "/news", "/api/news", "/api/news/market") or path in STATIC_FILES:
+                    "/news", "/api/news", "/api/news/market", "/api/tidings/saved", "/inspo", "/api/inspo") or path in STATIC_FILES:
             return self._dash_get(path)
         if not self._host_ok():
             return self._send(403, {"error": "forbidden"})
@@ -847,6 +895,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(403, {"error": "forbidden"})
             src = payload.get("source")
             return self._send(200, {"accepted": HUB.refresh(src if isinstance(src, str) else None)})
+        if path in ("/api/inspo/act", "/api/inspo/add"):
+            # 灵感库的收藏 / 删除（都能放回）/ 新增：本机，或配对过的 iPad（Cookie + 自定义头挡跨站请求）
+            if not (local or (self._paired() and self.headers.get("X-Dash") == "1")):
+                return self._send(403, {"error": "forbidden"})
+            if path == "/api/inspo/act":
+                return self._send(200, INSPO.act(str(payload.get("id") or "")[:80], str(payload.get("action") or "")))
+            return self._send(200, INSPO.add(payload.get("url"), payload.get("name"), payload.get("cat"), payload.get("desc")))
         if not local:
             return self._send(403, {"error": "forbidden"})
         if deckos.WIN and path.startswith(deckos.WIN_TODO_API):
@@ -858,6 +913,17 @@ class Handler(BaseHTTPRequestHandler):
             # 手动重编一期要花 DeepSeek 的钱：只允许本机，且仍受每日预算限制
             threading.Thread(target=NEWS.generate, kwargs={"manual": True}, daemon=True).start()
             return self._send(200, {"ok": True})
+        if path == "/api/inspo/discover":
+            # 马上找一个新站：花 DeepSeek 的钱，只许本机点，仍受每日预算和次数限制
+            if INSPO.job["busy"]:
+                return self._send(200, {"error": "正在找，稍等"})
+            threading.Thread(target=INSPO.discover, kwargs={"manual": True}, daemon=True).start()
+            return self._send(200, {"ok": True})
+        if path == "/api/news/rules":
+            # 屏蔽词 / 关注词：只许本机改
+            if payload.get("action") in ("add", "remove"):
+                return self._send(200, NEWS.rules.change(payload.get("kind"), payload.get("action"), payload.get("words") or []))
+            return self._send(200, NEWS.rules_status())
         if path == "/api/news/market/connect":
             return self._send(200, NEWS.connect())
         if path == "/api/dash/lan":
@@ -931,7 +997,7 @@ class Handler(BaseHTTPRequestHandler):
             hit = ADVICE.get(kind)
             if hit and time.time() - hit[0] < 60 and (not payload.get("force") or time.time() - hit[0] < 10):
                 return self._send(200, hit[1])
-            out = procs.advise(kind, deepseek_key(), CONFIG.get("deepseek", {}), FRIDAY._usage_add)
+            out = procs.advise(kind, deepseek_key(), CONFIG.get("deepseek", {}), FRIDAY.usage_cb("procs"))
             if not out.get("error"):
                 ADVICE[kind] = (time.time(), out)
             return self._send(200, out)

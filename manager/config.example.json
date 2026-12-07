@@ -66,5 +66,10 @@
       "20:00"
     ],
     "daily_budget_cny": 1.0
+  },
+  "inspo": {
+    "enabled": true,
+    "daily_budget_cny": 0.2,
+    "hour": 7
   }
 }
