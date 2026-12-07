@@ -3,7 +3,7 @@
 版本号规则：小修小补升第三位（0.1.0 → 0.1.1），加新功能升第二位（0.1.x → 0.2.0）。旧版本一直保留在 [Releases](../../releases)。
 Versioning: fixes bump the patch number (0.1.0 → 0.1.1), new features bump the minor number (0.1.x → 0.2.0). Every old version stays on the [Releases](../../releases) page.
 
-## v0.5.0
+## v0.5.0 · 2026-12-07
 
 Deck 家族：手机版 Tidings 开源并入这个仓库，和 Mac 上的助手共用一份记忆；Mac 版加了灵感库、资讯页本机初筛和按来源记账。这一版只更新 Mac 和 Tidings；Windows 版停在 v0.3.0。
 The Deck family: Tidings, the phone app, is now open source in this repository and shares one memory with the assistant on your Mac. The Mac version adds an inspiration library, a local news pre-filter and usage logged by source. This release updates Mac and Tidings; Windows stays at v0.3.0.

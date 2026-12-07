@@ -25,7 +25,15 @@
 | 💬 | **Vesper** | The same assistant as in Deck on your Mac, with one shared long-term memory. It can add to your watchlist, change settings, search the feed and draft discussion posts. |
 | ⚙️ | **Settings** | Watchlist, push threshold, brief times, ntfy, Web Push, Notion, Telegram group and synced devices, all from your phone. |
 
-Screenshots will be added before release. The interface is Chinese only for now; an English interface is not done yet.
+<p align="center">
+<img src="../docs/images/tidings/digest.png" width="19%" alt="Today">
+<img src="../docs/images/tidings/feed.png" width="19%" alt="Feed">
+<img src="../docs/images/tidings/vault.png" width="19%" alt="Saved">
+<img src="../docs/images/tidings/chat.png" width="19%" alt="Vesper">
+<img src="../docs/images/tidings/settings.png" width="19%" alt="Settings">
+</p>
+
+<p align="center"><sub>Today · Feed · Saved · Assistant · Settings (demo data). The interface is Chinese only for now; an English interface is not done yet.</sub></p>
 
 ## How it works with Deck
 

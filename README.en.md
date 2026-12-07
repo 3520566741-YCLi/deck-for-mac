@@ -301,7 +301,7 @@ Issues and PRs are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and t
 
 | Version | Date | What changed | Download |
 |---|---|---|---|
-| **v0.5.0** `latest` | 2026-12 | Deck family: Tidings for your phone, sharing the assistant's memory; inspiration library; local news pre-filter; usage logged by source; NTFS read/write (experimental) · [details](CHANGELOG.md#v050) | [Download](https://github.com/3520566741-YCLi/deck-for-mac/releases/tag/v0.5.0) |
+| **v0.5.0** `latest` | 2026-12-07 | Deck family: Tidings for your phone, sharing the assistant's memory; inspiration library; local news pre-filter; usage logged by source; NTFS read/write (experimental) · [details](CHANGELOG.md#v050--2026-12-07) | [Download](https://github.com/3520566741-YCLi/deck-for-mac/releases/tag/v0.5.0) |
 | v0.4.0 | 2026-11-09 | Agent progress (self-reported + session logs, tidied up by the assistant); smoother notch, accurate limits, voice helper releases the mic (Mac only) · [details](CHANGELOG.md#v040--2026-11-09) | [Download](https://github.com/3520566741-YCLi/deck-for-mac/releases/tag/v0.4.0) |
 | v0.3.0 | 2026-11-08 | Windows version (installer, top panel, voice, PC control); English mode · [details](CHANGELOG.md#v030--2026-11-08) | [Download](https://github.com/3520566741-YCLi/deck-for-mac/releases/tag/v0.3.0) |
 | v0.2.1 | 2026-11-08 | Stock prices in the daily brief are checked against live quotes; wrong sentences are removed · [details](CHANGELOG.md#v021--2026-11-08) | [Download](https://github.com/3520566741-YCLi/deck-for-mac/releases/tag/v0.2.1) |

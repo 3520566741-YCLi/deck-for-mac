@@ -299,7 +299,7 @@ docs/               服务清单、语音提速笔记、截图
 
 | 版本 | 日期 | 这一版改了什么 | 下载 |
 |---|---|---|---|
-| **v0.5.0** `最新` | 2026-12 | Deck 家族：Tidings 手机版开源、共用助手记忆；灵感库；资讯本机初筛；用量按来源记账；NTFS 读写（实验性） · [详细](CHANGELOG.md#v050) | [下载](https://github.com/3520566741-YCLi/deck-for-mac/releases/tag/v0.5.0) |
+| **v0.5.0** `最新` | 2026-12-07 | Deck 家族：Tidings 手机版开源、共用助手记忆；灵感库；资讯本机初筛；用量按来源记账；NTFS 读写（实验性） · [详细](CHANGELOG.md#v050--2026-12-07) | [下载](https://github.com/3520566741-YCLi/deck-for-mac/releases/tag/v0.5.0) |
 | v0.4.0 | 2026-11-09 | Agent 进度（自报 + 读日志，助手自动整理）；刘海更顺、额度更准、语音助手不再占着麦克风（只更新 Mac） · [详细](CHANGELOG.md#v040--2026-11-09) | [下载](https://github.com/3520566741-YCLi/deck-for-mac/releases/tag/v0.4.0) |
 | v0.3.0 | 2026-11-08 | Windows 版（安装包、顶部面板、语音、操作电脑）；英文模式 · [详细](CHANGELOG.md#v030--2026-11-08) | [下载](https://github.com/3520566741-YCLi/deck-for-mac/releases/tag/v0.3.0) |
 | v0.2.1 | 2026-11-08 | 日报里的股价按实时行情核对，写错的句子自动删掉 · [详细](CHANGELOG.md#v021--2026-11-08) | [下载](https://github.com/3520566741-YCLi/deck-for-mac/releases/tag/v0.2.1) |

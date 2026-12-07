@@ -25,7 +25,15 @@
 | 💬 | **助手 Vesper** | 和 Mac 上 Deck 里的助手是同一个，共用一份长期记忆。能帮你加关注、改设置、查消息、写讨论文案。 |
 | ⚙️ | **设置** | 关注列表、推送门槛、日报时间、ntfy、网页推送、Notion、Telegram 讨论群、记忆同步的设备，都在手机上改。 |
 
-截图会在发版前补上（中文界面；英文界面还没有做）。
+<p align="center">
+<img src="../docs/images/tidings/digest.png" width="19%" alt="今天">
+<img src="../docs/images/tidings/feed.png" width="19%" alt="快讯">
+<img src="../docs/images/tidings/vault.png" width="19%" alt="收藏">
+<img src="../docs/images/tidings/chat.png" width="19%" alt="助手 Vesper">
+<img src="../docs/images/tidings/settings.png" width="19%" alt="设置">
+</p>
+
+<p align="center"><sub>今天 · 快讯 · 收藏 · 助手 · 设置（演示数据）</sub></p>
 
 ## 和 Deck 怎么配合
 
