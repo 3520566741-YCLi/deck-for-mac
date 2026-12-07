@@ -36,6 +36,7 @@ STATIC_FILES = {"/static/gridstack-all.js": "application/javascript; charset=utf
                 "/static/deck-voice.js": "application/javascript; charset=utf-8",
                 "/static/deck-tools.js": "application/javascript; charset=utf-8",
                 "/static/deck-assist.js": "application/javascript; charset=utf-8",
+                "/static/deck-tidings.js": "application/javascript; charset=utf-8",
                 # Vesper 光球的两个动画层，来自 React Bits（MIT + Commons Clause，见 static/reactbits-LICENSE.md）
                 "/static/reactbits-orb.js": "application/javascript; charset=utf-8",
                 "/static/reactbits-strands.js": "application/javascript; charset=utf-8",
@@ -583,6 +584,15 @@ def tools_api(op, p):
         return kbclean.extend()
     if op == "clean/settings":
         return kbclean.open_settings()
+    if op.startswith("tidings/"):  # 设置 → Tidings（manager/tidings_setup.py）：只有 Mac 版
+        if deckos.WIN:
+            return {"error": "Windows 版没有这一项"}
+        import tidings_setup
+        if op == "tidings/status":
+            return tidings_setup.status()
+        if op == "tidings/act":
+            return tidings_setup.act(s("op"), {"awake": bool(p.get("awake"))}, deepseek_key)
+        return {"error": "不认识的操作"}
     if op.startswith("ntfs/"):  # NTFS 读写（manager/ntfsdisk.py）：只有 Mac 版
         if deckos.WIN:
             return {"error": "Windows 本来就能读写 NTFS"}

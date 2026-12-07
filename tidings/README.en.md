@@ -122,6 +122,8 @@ bash ~/deck-for-mac/tidings/deploy/install.sh --mode mac                        
 bash ~/deck-for-mac/tidings/deploy/install.sh --mode mac --stay-awake-on-power   # on AC power, don't let the Mac sleep on its own
 ```
 
+Prefer not to type commands? Open Deck Settings → Tidings and tap Install; every later step (phone access, DeepSeek, start pushing, shared memory, QR sign-in) is a button there too.
+
 The script backs up, creates its own Python environment, runs the offline tests and installs background services. It starts in **dry-run** mode (logs only, no pushes).
 
 1. Put your DeepSeek key after `DEEPSEEK_API_KEY=` in `~/.tidings/runtime/deepseek/.env` (mode 600, never in git).
@@ -155,7 +157,7 @@ Install Tailscale on the phone and sign in with the same (free) account as the c
 cd ~/deck-for-mac/tidings && ~/.local/share/tidings/venv/bin/python -m radar login-qr
 ```
 
-1. Point the iPhone camera at the QR code in the terminal. Safari opens already signed in (the code is valid for 10 minutes and works once). If scanning doesn't work, `python -m radar login-code` gives a 6-digit code to type in.
+1. Point the iPhone camera at the QR code in the terminal. Safari opens already signed in (the code is valid for 10 minutes and works once). If scanning doesn't work, `python -m radar login-code` gives a 6-digit code to type in. If Tidings is on your Mac, you can also open Deck Settings → Tidings and tap Show QR code.
 2. Tap Share → Add to Home Screen in Safari.
 3. Open Tidings from the Home Screen icon and tap "Turn on notifications" → Allow. A test push arrives right away, so you know it works.
 

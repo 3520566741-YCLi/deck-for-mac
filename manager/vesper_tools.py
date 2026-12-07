@@ -81,6 +81,8 @@ TOOLS = [
     {"name": "inspo_find_new", "description": "马上联网给灵感库找一个新站（平时每天会自动找一个；这个要花一点 DeepSeek 的钱，约 1～2 分钟）。只有他明确说「现在再找一个 / 今天的还没来」时用。", "parameters": {"type": "object", "properties": {}}},
     {"name": "ntfs_disk", "description": "NTFS 读写（工具箱「小工具」页）：Windows 格式（NTFS）的移动硬盘 macOS 只能读，这里可以让它能写。status=装好没有、插着哪些 NTFS 盘、各自是只读还是可写；enable_write=开启写入（要先确认；Mac 上会弹系统密码框，要他自己输）；readonly=改回只读；eject=安全推出（写完再推，推完才能拔；可写的盘要先确认）；install=一键安装组件（会弹系统密码框让他输，要先确认）；open_settings=打开「文件系统扩展」设置页让他打开 macFUSE。disk 填盘名或 diskNsM，只插了一块时可以不填。",
      "parameters": {"type": "object", "properties": {"action": {"type": "string", "enum": ["status", "enable_write", "readonly", "eject", "install", "open_settings"]}, "disk": {"type": "string"}}, "required": ["action"]}},
+    {"name": "tidings_setup", "description": "Tidings（手机资讯，Deck 家族的手机成员）的安装和手机连接（设置 →「Tidings」）。status=装在哪（本机 / 24 小时主机 / 没装）、还差哪一步；show_qr=给手机出扫码登录二维码（打开设置里的 Tidings 那块并显示，10 分钟有效、只能用一次）；install=在这台 Mac 上安装（后台慢慢装，要先确认）；https=给 Tidings 开 HTTPS（Tailscale 已登录时）；use_deck_key=把 Deck 的 DeepSeek key 填给 Tidings；start_push=结束试运行、开始推送；pair=和 Deck 共用 Vesper 记忆（同一台 Mac）；uninstall=停用（数据都留着，要先确认）。",
+     "parameters": {"type": "object", "properties": {"action": {"type": "string", "enum": ["status", "show_qr", "install", "https", "use_deck_key", "start_push", "pair", "uninstall"]}}, "required": ["action"]}},
     {"name": "confirm_action", "description": "他明确同意后，执行一个等确认的操作（process_quit / app_control 的退出重启 / junk_clean / uninstall_app / ntfs_disk 返回的 id）。只有他最新一句话是同意时才能调用。",
      "parameters": {"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]}},
 ]
@@ -93,6 +95,7 @@ PROMPT = """
 - 行情：market_quotes（只读快照，绝不能下单；被要求交易就说做不了）。说涨跌时说百分比，别念一堆小数。
 - 进程：top_processes 看谁最占 CPU / 内存 / GPU；要结束某个进程用 process_quit，先确认。
 - 磁盘：disk_usage（剩多少、谁在变大、最近新增、谁在写硬盘）。
+- Tidings 安装 / 手机连不上 / 换手机：tidings_setup。先 status，照返回的 still_needed 一步步说；他说「给手机出个码」用 show_qr。安装和停用要先确认。iPhone 那边只要：相机扫码 → 分享 → 添加到主屏幕 → 从主屏幕打开点「开启通知」。
 - NTFS 移动硬盘：ntfs_disk。他说「这个盘写不进去 / 拷不进去 / 让移动硬盘能写」先 status；没装好就说清还差哪步（install 要先确认，会弹密码框；最后一步要他自己在系统设置里打开 macFUSE，用 open_settings 帮他打开那页）。开启写入前用一句话提醒风险：重要文件先备份、拔盘前一定先推出；还要告诉他 Mac 上会弹密码框，输开机密码确认。盘在 Windows 里没完全关机（快速启动 / 休眠）时只能只读，照工具返回的原因说，别建议他强制修复。
 - GitHub：github_repo 看某个仓库的提交、PR、Actions、访客。
 - 应用：app_control 打开 / 退出 / 重启 / 在访达里显示；卸载用 uninstall_app。
@@ -480,6 +483,51 @@ class Tools:
         return self._ask(("强制结束" if force else "结束") + "进程「%s」" % name, lambda: procs.kill(pid, name, force), emit)
 
     # ---------- 磁盘 ----------
+    def t_tidings_setup(self, a, emit):
+        import deckos
+        if deckos.WIN:
+            return {"error": "Windows 版没有这一项"}
+        import tidings_setup as ts
+        act = a.get("action") or "status"
+        st = ts.status()
+        if act == "status":
+            L, t = st["local"], st["tailscale"]
+            need = []
+            if st["mode"] == "local":
+                if not (L["web"] and L["engine"]):
+                    need.append("后台服务没在运行（可以重新安装）")
+                if not st["https"]:
+                    need.append("Mac 和 iPhone 装 Tailscale 并登录同一账号" if not t["found"] else "登录 Tailscale" if not t["running"] else "开 HTTPS（https）")
+                if not L["deepseek"]:
+                    need.append("填 DeepSeek key（use_deck_key，可选）")
+                if L["dry_run"]:
+                    need.append("结束试运行、开始推送（start_push）")
+            elif st["mode"] == "none":
+                need.append("还没装：install（这台 Mac）" if L["available"] else "这份 Deck 不带 Tidings，要装在 24 小时主机上")
+            return {"where": {"local": "这台 Mac", "remote": "24 小时主机", "none": "没装"}[st["mode"]], "phone_url": st["https"] or None,
+                    "still_needed": need, "installing": bool(st["job"]["running"]),
+                    "memory_shared": bool(st["memsync"]["url"]) and (st["mode"] != "remote" or st["memsync"]["ok"])}
+        if act in ("install", "uninstall"):
+            if act == "install" and st["mode"] == "local":
+                return {"ok": True, "note": "已经装好了"}
+
+            def go():
+                r = ts.act(act, {})
+                if not r.get("error"):
+                    emit({"t": "ui", "action": "tidings", "args": {}, "title": "开始安装 Tidings" if act == "install" else "停用了 Tidings"})
+                return r
+            return self._ask("在这台 Mac 上安装 Tidings（后台慢慢装，1～3 分钟）" if act == "install" else "停用 Tidings（数据和配置都留着）", go, emit)
+        op = {"show_qr": "qr", "https": "serve", "use_deck_key": "key", "start_push": "live", "pair": "pair"}.get(act)
+        if not op:
+            return {"error": "不认识的操作"}
+        r = ts.act(op, {}, getattr(self.f, "key_fn", None))
+        if not r.get("error"):
+            emit({"t": "ui", "action": "tidings", "args": {"qr": r} if op == "qr" else {},
+                  "title": {"qr": "给手机出了扫码登录", "serve": "给 Tidings 开了 HTTPS", "key": "填好了 DeepSeek key", "live": "Tidings 开始推送", "pair": "Tidings 和 Deck 共用记忆"}[op]})
+            if op == "qr":
+                return {"ok": True, "note": "二维码已显示在 Deck 设置里，10 分钟内有效、只能用一次。别把链接念出来或发出去。"}
+        return r
+
     def t_ntfs_disk(self, a, emit):
         import deckos
         if deckos.WIN:

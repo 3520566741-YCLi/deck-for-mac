@@ -999,6 +999,19 @@ html.skin-soft .nt-di { background: var(--nm-bg); box-shadow: inset 2px 2px 4px 
 .nt-act { padding-left: 42px; }
 .nt-doing { font-size: 13px; color: var(--text2); min-height: 32px; display: inline-flex; align-items: center; }
 .kc-card > .nt-disk + .nt-disk { border-top-style: dashed; }
+/* ---- 设置 → Tidings（static/deck-tidings.js）：沿用助手那套 .as-*，这里只补二维码和安装日志 ---- */
+.td-box .as-row > .btn, .td-box .as-row > .as-chip { flex: none; }
+.td-code { font: 11.5px ui-monospace, Menlo, monospace; white-space: nowrap; -webkit-user-select: all; user-select: all; }
+.td-qr-sec { border-top: 1px solid var(--line); }
+.td-qr-wrap { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.td-qr { width: 168px; height: 168px; flex: none; padding: 10px; border-radius: 14px; background: #fff; box-sizing: border-box; }
+.td-qr svg { width: 100%; height: 100%; display: block; }
+.td-qr-t { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 6px; }
+.td-qr-t b { font-size: 15px; }
+.td-qr-t small { font-size: 12px; color: var(--text2); }
+.td-steps { margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.6; color: var(--text); }
+.td-box .warn { color: var(--warn); }
+.td-log { margin: 0; max-height: 120px; overflow: auto; font: 11.5px/1.5 ui-monospace, Menlo, monospace; color: var(--text2); white-space: pre-wrap; word-break: break-all; }
 /* ---- 设置 → 助手（static/deck-assist.js）：改名字、声纹录入、唤醒测试。两套皮肤共用，新拟态的差异在下面 html.skin-soft 里 ---- */
 .as-box { padding: 0; }
 .as-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; min-height: 58px; }
@@ -2598,6 +2611,7 @@ function renderSettings() {
     '<div class="row-btn" style="padding:0 4px"><span style="flex:1">减少动画</span><button class="switch" role="switch" data-act="reduce" aria-checked="' + layout.reduce + '" aria-label="减少动画"></button></div></div>' +
     (BOOT.local && WIN ? '<div id="handsBox"></div>' : "") +
     (BOOT.local ? '<div id="assistBox"></div>' : "") +
+    (BOOT.local && !WIN ? '<div id="tidingsBox"></div>' : "") +
     (BOOT.local ? '<div id="fridayUsage"></div>' : "") +
     lan +
     '<div class="gtitle">小贴士</div><div class="group" style="padding:12px 14px"><p class="note">' + (IN_APP ? (WIN ? "显示方式、全屏、开机自启：点右下角托盘里的 Deck 图标。" : "换显示屏、铺满屏幕、开机自启：点菜单栏里的监控台图标。") : "iPad 一直亮屏：设置 → 显示与亮度 → 自动锁定 → 永不，并接上电源。") +
@@ -2606,6 +2620,7 @@ function renderSettings() {
   if (BOOT.local && BOOT.lan && BOOT.pair_urls && BOOT.pair_urls.length) drawQR(BOOT.pair_urls[0]);
   if (typeof loadVoices === "function") loadVoices();
   if (BOOT.local && window.DeckAssist) DeckAssist.box();
+  if (BOOT.local && !WIN && window.DeckTidings) DeckTidings.box();
   if (BOOT.local) loadFridayUsage();
   if (BOOT.local && WIN) loadHands();
 }
@@ -3315,6 +3330,7 @@ function chipHtml(ev) {
     else if (a === "open_path") text = "在访达里打开了「" + (ev.title || g.path || "") + "」";
     else if (a === "kbclean") { text = g.state === "locked" ? "锁住了键盘，擦吧" : "键盘已解锁"; ic = "keyboard"; }
     else if (a === "ntfs") { text = ev.title || "NTFS 读写"; ic = "ntfs"; }
+    else if (a === "tidings") { text = ev.title || "Tidings"; ic = "page"; }
     else if (a === "news_rules") { text = ev.title || "改了资讯筛选规则"; ic = "page"; }
     else if (a === "news_brief") { text = { play: "播放", resume: "接着播", pause: "暂停了", restart: "从头播", next: "下一句", prev: "上一句" }[g.action] + "「" + (ev.title || "Vesper 日报") + "」"; ic = "page"; }
     else if (a === "deck_setting") { text = g.name === "card" ? (g.value === "show" ? "显示了「" : "隐藏了「") + (ev.title || g.card) + "」" : "设置 · " + (ev.title || ""); ic = "page"; }
@@ -3513,6 +3529,7 @@ function runUi(ev) {
   else if (a === "set_voice" && openKey === "__settings") loadVoices();
   else if (a === "news_brief") newsBrief(g.action);
   else if (a === "ntfs" && window.DeckTools) { if (tab !== "dash") showTab("dash"); DeckTools.show("clean"); }
+  else if (a === "tidings") { if (tab !== "dash") showTab("dash"); if (openKey !== "__settings" && snap) openSheet("__settings"); setTimeout(function () { var el = $("tidingsBox"); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); if (window.DeckTidings) DeckTidings.show(g.qr || null); }, 350); }
   else if (a === "deck_setting") deckSetting(g);
   else if (a === "display_mode") { if (/^(auto|ext|notch)$/.test(g.mode) && WKH.deckMode) { DM.mode = g.mode; dmSend({ t: "set", v: g.mode }); if (openKey === "__settings") renderSettings(); } }
 }
@@ -4157,6 +4174,7 @@ window.__deckTest = { openProc: openProc, openDisk: openDisk, itemOf: itemOf,
   if (!BOOT.local || PANE) return;
   var s = document.createElement("script"); s.src = "/static/deck-tools.js"; document.head.appendChild(s);
   var a = document.createElement("script"); a.src = "/static/deck-assist.js"; document.head.appendChild(a);  // 设置 → 助手
+  if (!WIN) { var t = document.createElement("script"); t.src = "/static/deck-tidings.js"; document.head.appendChild(t); }  // 设置 → Tidings
 })();
 // ================= 刘海模式（?app=1&notch=1，Deck 原生壳的刘海窗口里）=================
 // 和扩展屏同一个页面：卡片、Vesper、设置、语音全都照旧，只是装进刘海下面的抽屉。

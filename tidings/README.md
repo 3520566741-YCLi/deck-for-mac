@@ -122,6 +122,8 @@ bash ~/deck-for-mac/tidings/deploy/install.sh --mode mac                        
 bash ~/deck-for-mac/tidings/deploy/install.sh --mode mac --stay-awake-on-power   # 插电时不让 Mac 自动睡眠
 ```
 
+不想敲命令：打开 Deck「设置 → Tidings」点「安装」，后面每一步（手机连接、DeepSeek、开始推送、共用记忆、扫码）都在那里点。
+
 脚本会：备份 → 建独立 Python 环境 → 跑离线测试 → 装成后台服务。默认**试运行**（只记日志，不推送）。
 
 1. 把 DeepSeek key 填进 `~/.tidings/runtime/deepseek/.env` 的 `DEEPSEEK_API_KEY=` 后面（文件权限 600，不进 git）。
@@ -155,7 +157,7 @@ tailscale serve --bg --https=8443 http://127.0.0.1:8790
 cd ~/deck-for-mac/tidings && ~/.local/share/tidings/venv/bin/python -m radar login-qr
 ```
 
-1. 用 iPhone 相机扫终端里的二维码，Safari 打开就已经登录（码 10 分钟有效、只能用一次）。扫不了时用 `python -m radar login-code` 拿 6 位登录码手动输入。
+1. 用 iPhone 相机扫终端里的二维码，Safari 打开就已经登录（码 10 分钟有效、只能用一次）。扫不了时用 `python -m radar login-code` 拿 6 位登录码手动输入。装在 Mac 上的，也可以在 Deck「设置 → Tidings」里点「显示二维码」。
 2. 点 Safari 的「分享 → 添加到主屏幕」。
 3. 从主屏幕的 Tidings 图标打开，点「开启通知 → 允许」。马上会收到一条测试推送，说明装好了。
 
