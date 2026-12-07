@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # 安装或更新 Tidings。不需要 sudo，不删除任何文件。两种装法：
 #
-#   三端（推荐）：一台 24 小时开着的 Linux 主机跑 Tidings，Mac 跑 Deck，手机收推送
-#     bash ~/deck-for-mac/tidings/deploy/install.sh --mode server
-#   两端：Tidings 和 Deck 装在同一台 Mac 上，手机收推送（Mac 睡着时 Tidings 也停）
+#   装在 Mac 上（默认）：Tidings 和 Deck 在同一台 Mac，手机收推送（Mac 睡着时 Tidings 也停）
 #     bash ~/deck-for-mac/tidings/deploy/install.sh --mode mac [--stay-awake-on-power]
+#   24 小时主机：一台一直开着的 Linux 机器跑 Tidings，Mac 只跑 Deck
+#     bash ~/deck-for-mac/tidings/deploy/install.sh --mode server
 #
 # 不写 --mode 时：Linux 用 server，macOS 用 mac。
 # 其他选项：
@@ -94,7 +94,7 @@ if command -v lsof >/dev/null 2>&1; then
   fi
 fi
 
-echo "== 装法：$MODE（$( [ "$MODE" = mac ] && echo '两端：Tidings 和 Deck 在同一台 Mac' || echo '三端：Tidings 在 24 小时主机' )）"
+echo "== 装法：$MODE（$( [ "$MODE" = mac ] && echo '装在 Mac 上，和 Deck 同一台' || echo '24 小时主机' )）"
 
 echo "== 1. 备份"
 mkdir -p "$HOME_T"; chmod 700 "$HOME_T"
@@ -217,5 +217,5 @@ echo
 echo "完成。试运行中（不推送）。查看日志：tail -f $HOME_T/logs/radar/app.log"
 echo "正式开始：删掉 $ENVF 里的 RADAR_DRY_RUN=1，再运行 $RESTART"
 echo "手机网页：$TS serve --bg --https=8443 http://127.0.0.1:$PORT"
-echo "         然后 cd $APP && TIDINGS_HOME=$HOME_T $VENV/bin/python -m radar login-code 拿 6 位登录码"
+echo "         然后 cd $APP && TIDINGS_HOME=$HOME_T $VENV/bin/python -m radar login-qr 扫码登录（扫不了用 login-code）"
 echo "和 Deck 共用记忆（在装 Deck 的 Mac 上）：python3 ~/deck-for-mac/manager/memsync.py pair $PAIR"

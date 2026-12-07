@@ -42,7 +42,7 @@
 </tr>
 </table>
 
-**同一个助手，同一份记忆**：在手机上对 Vesper 说的事，Mac 上的 Vesper 也知道。Tidings 跑在你自己的 Linux 小主机上（迷你主机、NAS、树莓派都行），Mac 关机也照常推送。三端都在这一个仓库里，一起发版、一份版本历史。
+**同一个助手，同一份记忆**：在手机上对 Vesper 说的事，Mac 上的 Vesper 也知道。Tidings 默认和 Deck 装在同一台 Mac 上，不用多买设备；有一台 24 小时开着的电脑（迷你主机、NAS、树莓派、云服务器）就装在那台上，Mac 关机也照常推送。三端都在这一个仓库里，一起发版、一份版本历史。
 
 **省钱是设计出来的**：除了大模型，能在本机做的都在本机做（去重、初筛、规则打分、简单指令），大模型调用攒成一批、放进半价时段、每一笔按来源记账，见 [Tidings 的省钱设计](tidings/README.md#省钱设计)。
 
@@ -168,7 +168,7 @@ git clone https://github.com/3520566741-YCLi/deck-for-mac.git ~/deck-for-mac
 
 **v0.5.0**（Deck 家族）
 
-- 📱 **Tidings 加入 Deck 家族**：手机上的 24 小时快讯 App 开源了，代码在 [tidings/](tidings/README.md)，装在你自己的 Linux 小主机上；和 Mac 上的 Vesper 共用一份记忆。
+- 📱 **Tidings 加入 Deck 家族**：手机上的 24 小时快讯 App 开源了，代码在 [tidings/](tidings/README.md)，默认和 Deck 装在同一台 Mac 上，也可以放到 24 小时开着的电脑上；和 Mac 上的 Vesper 共用一份记忆。
 - 💡 **灵感库**：第四个页签，收藏值得学的网页，每天新收录一个待你决定。
 - 🗞️ **资讯页本机初筛**：编报纸前先在 Mac 上挡掉广告、合并多家报道、不重复上一期，大模型花得更少。
 - 💰 **大模型用量按来源记账**：每一笔调用记清是谁花的，简单指令在本机直接做。
@@ -277,7 +277,7 @@ windows/            Windows 外壳（托盘、顶部面板、语音小助手）�
   inspo/            灵感库
   memsync.py        和 Tidings 同步助手记忆
 app/                Deck.app 原生壳（SwiftPM）：扩展屏铺满 / 刘海弹出
-tidings/            Tidings 手机版：后端（Linux 小主机）+ 手机网页 + 安装脚本
+tidings/            Tidings 手机版：后端（Mac 或 24 小时主机）+ 手机网页 + 安装脚本
 scripts/            Claude 状态栏桥接、界面自查脚本
 docs/               服务清单、语音提速笔记、截图
 ```

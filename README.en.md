@@ -42,7 +42,7 @@
 </tr>
 </table>
 
-**One assistant, one memory**: tell Vesper something on your phone and Vesper on your Mac knows it too. Tidings runs on your own Linux box (a small home server, NAS or Raspberry Pi), so pushes keep coming when your Mac is off. All three live in this one repository, ship together and share one release history.
+**One assistant, one memory**: tell Vesper something on your phone and Vesper on your Mac knows it too. By default Tidings lives on the same Mac as Deck, with no extra hardware; if you have a machine that stays on (small home server, NAS, Raspberry Pi, cloud server), put it there and pushes keep coming when your Mac is off. All three live in this one repository, ship together and share one release history.
 
 **Cheap by design**: apart from the LLM, everything that can run locally does (de-duplication, filtering, rule scoring, simple commands). LLM calls are batched, scheduled into half-price hours and logged by source. See [how Tidings keeps costs down](tidings/README.en.md#built-to-be-cheap).
 
@@ -170,7 +170,7 @@ Your settings (`config.json`, `apps.json`), chat history, memories and voiceprin
 
 **v0.5.0** (Deck family)
 
-- 📱 **Tidings joins the Deck family**: the 24/7 news app for your phone is now open source in [tidings/](tidings/README.en.md). It runs on your own Linux box and shares one memory with Vesper on your Mac.
+- 📱 **Tidings joins the Deck family**: the 24/7 news app for your phone is now open source in [tidings/](tidings/README.en.md). It runs on the same Mac as Deck by default, or on a machine that stays on, and shares one memory with Vesper on your Mac.
 - 💡 **Inspiration library**: a fourth tab for bookmarking web pages worth learning from, with one new candidate a day for you to decide on.
 - 🗞️ **Local pre-filter for the news page**: before the paper is edited, your Mac drops ads, merges reports of the same story and skips what ran in the last edition, so the LLM costs less.
 - 💰 **LLM usage logged by source**: every call records who spent it, and simple commands are handled locally.
@@ -279,7 +279,7 @@ windows/            Windows shell (tray, top panel, voice helper), packaging and
   inspo/            Inspiration library
   memsync.py        Shares the assistant's memory with Tidings
 app/                Deck.app native shell (SwiftPM): fills an external screen / drops from the notch
-tidings/            Tidings for your phone: backend (Linux box) + phone web app + installer
+tidings/            Tidings for your phone: backend (Mac or always-on machine) + phone web app + installer
 scripts/            Claude status line bridge, UI self-check script
 docs/               Service list, voice latency notes, screenshots
 ```
